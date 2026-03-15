@@ -1,0 +1,33 @@
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# Editor directories
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local env / secrets — NEVER commit webhook URLs
+.env
+.env.local
+*.secret
+
+# Node (if anyone adds a dev server)
+node_modules/
+package-lock.json
+
+# Build output
+dist/
+build/

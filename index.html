@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>xHub — Embed Sender</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Space+Mono:wght@400;700&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --void:#020202;--deep:#050505;--panel:#090909;--inp:#060606;
+  --s1:#f2f6fa;--s2:#c8d8e4;--s3:#8aa0b0;--s4:#465260;--s5:#222c34;
+  --sg:#d4e8f8;--sb:#eaf4fc;
+  --bf:rgba(212,232,248,0.06);--bm:rgba(212,232,248,0.14);--bb:rgba(212,232,248,0.32);
+  --red:#ff4455;--grn:#44ee88;--amb:#ffbb33;
+  --mp:linear-gradient(160deg,#101214 0%,#0b0d0e 45%,#070809 65%,#0c0e10 100%);
+  --gs:linear-gradient(145deg,#1e2830 0%,#141e26 32%,#0a1016 56%,#141c24 80%,#1c2830 100%);
+  --bs:linear-gradient(155deg,#28363e 0%,#1a2830 28%,#111c24 56%,#18242e 80%,#24323c 100%);
+  --bsh:linear-gradient(155deg,#364652 0%,#263646 28%,#18262e 56%,#20303c 80%,#303e4a 100%);
+  --gls:0 0 22px rgba(212,232,248,0.11),0 0 50px rgba(212,232,248,0.04);
+  --glss:0 0 30px rgba(212,232,248,0.21),0 0 75px rgba(212,232,248,0.07);
+  --ig:inset 0 1px 0 rgba(255,255,255,0.075),inset 0 -1px 0 rgba(0,0,0,0.48);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Rajdhani',sans-serif;background:var(--void);color:var(--s2);min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.06) 3px,rgba(0,0,0,0.06) 4px),linear-gradient(rgba(212,232,248,0.015) 1px,transparent 1px),linear-gradient(90deg,rgba(212,232,248,0.015) 1px,transparent 1px);background-size:100% 4px,50px 50px,50px 50px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 85% 50% at 50% 0%,rgba(212,232,248,0.04) 0%,transparent 65%),radial-gradient(ellipse 55% 35% at 50% 100%,rgba(0,0,0,0.6) 0%,transparent 75%);pointer-events:none;z-index:0}
+.topbar{position:relative;z-index:100;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:linear-gradient(180deg,#111415 0%,#090a0b 100%);border-bottom:1px solid var(--bf)}
+.topbar::after{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(212,232,248,0.15) 20%,rgba(212,232,248,0.44) 50%,rgba(212,232,248,0.15) 80%,transparent)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-gem{width:33px;height:33px;background:var(--bs);border:1px solid var(--bm);border-radius:8px;display:flex;align-items:center;justify-content:center;box-shadow:var(--gls),var(--ig);position:relative;overflow:hidden;flex-shrink:0}
+.logo-gem::before{content:'';position:absolute;top:0;left:-28%;width:52%;height:40%;background:linear-gradient(135deg,rgba(255,255,255,0.11),transparent);border-radius:0 0 50% 0}
+.logo-gem svg{position:relative;z-index:1}
+.logo-name{font-family:'Orbitron',monospace;font-size:1.12rem;font-weight:700;letter-spacing:0.14em;background:linear-gradient(130deg,#fff 0%,#ccdce8 38%,#90b2cc 65%,#bcd4e8 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 14px rgba(212,232,248,0.36))}
+.logo-tag{font-family:'Space Mono',monospace;font-size:0.54rem;letter-spacing:0.3em;color:var(--s4);text-transform:uppercase}
+.nav{display:flex;gap:3px}
+.nav-btn{padding:5px 13px;border-radius:5px;font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;cursor:pointer;border:none;background:transparent;color:var(--s4);transition:all 0.18s;position:relative}
+.nav-btn:hover{color:var(--s2);background:var(--bf)}
+.nav-btn.active{color:var(--sb);background:rgba(212,232,248,0.07);border:1px solid var(--bm);box-shadow:var(--gls)}
+.nav-btn.active::after{content:'';position:absolute;bottom:-1px;left:22%;right:22%;height:1px;background:var(--sg);box-shadow:0 0 7px var(--sg)}
+.sp{display:flex;align-items:center;gap:6px;padding:4px 12px;background:var(--inp);border:1px solid var(--bf);border-radius:18px;font-family:'Space Mono',monospace;font-size:0.62rem;letter-spacing:0.07em;color:var(--s4)}
+.sdot{width:6px;height:6px;border-radius:50%;background:var(--s5);transition:all 0.3s;flex-shrink:0}
+.sdot.ok{background:var(--grn);box-shadow:0 0 7px var(--grn);animation:blink 2s infinite}
+.sdot.err{background:var(--red);box-shadow:0 0 7px var(--red)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.app-root{position:relative;z-index:1;height:calc(100vh - 56px);overflow:hidden}
+.page{position:absolute;inset:0;display:none;overflow:hidden}
+.page.active{display:flex}
+#page-sender{display:none}
+#page-sender.active{display:grid;grid-template-columns:308px 1fr 326px}
+.panel{background:var(--panel);border-right:1px solid var(--bf);display:flex;flex-direction:column;overflow:hidden}
+.panel:last-child{border-right:none;border-left:1px solid var(--bf)}
+.phdr{padding:11px 15px;background:var(--mp);border-bottom:1px solid var(--bf);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:var(--ig)}
+.phdr-t{font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:0.2em;color:var(--s3);text-transform:uppercase;display:flex;align-items:center;gap:7px}
+.phdr-dot{width:7px;height:7px;background:var(--bs);border:1px solid var(--bm);border-radius:2px;box-shadow:var(--gls)}
+.pbody{flex:1;overflow-y:auto;padding:13px;scrollbar-width:thin;scrollbar-color:var(--s5) transparent}
+.pbody::-webkit-scrollbar{width:3px}
+.pbody::-webkit-scrollbar-thumb{background:var(--s5);border-radius:3px}
+.sec{margin-bottom:16px}
+.sl{font-family:'Space Mono',monospace;font-size:0.58rem;letter-spacing:0.22em;color:var(--s4);text-transform:uppercase;margin-bottom:7px;display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+.sl::before{content:'▾';font-size:0.62rem;transition:transform 0.2s;color:var(--s4)}
+.sl.coll::before{transform:rotate(-90deg)}
+.sl::after{content:'';flex:1;height:1px;background:var(--bf)}
+.sl.nt{cursor:default}.sl.nt::before{display:none}
+.cb{overflow:hidden;transition:max-height 0.25s ease,opacity 0.22s;max-height:2000px;opacity:1}
+.cb.hi{max-height:0;opacity:0}
+.fld{margin-bottom:8px}
+.fl{font-size:0.72rem;color:var(--s4);margin-bottom:4px;display:flex;align-items:center;gap:5px;letter-spacing:0.03em}
+.badge{font-size:0.56rem;padding:1px 5px;border-radius:3px;background:rgba(212,232,248,0.065);border:1px solid rgba(212,232,248,0.13);color:var(--s3);letter-spacing:0.08em}
+input[type=text],input[type=url],input[type=number],textarea,select{width:100%;background:var(--inp);border:1px solid var(--bf);color:var(--s2);font-family:'Rajdhani',sans-serif;font-size:0.87rem;padding:7px 10px;border-radius:6px;outline:none;transition:border-color 0.18s,box-shadow 0.18s;-webkit-appearance:none;box-shadow:inset 0 1px 3px rgba(0,0,0,0.5)}
+input:focus,textarea:focus,select:focus{border-color:var(--bb);box-shadow:var(--gls),inset 0 1px 3px rgba(0,0,0,0.5)}
+input::placeholder,textarea::placeholder{color:var(--s5)}
+textarea{resize:vertical;min-height:65px;line-height:1.5}
+select{cursor:pointer}
+select option{background:#0a0a0a;color:var(--s2)}
+input[type=color]{width:42px;height:33px;padding:2px 4px;border:1px solid var(--bf);border-radius:5px;background:var(--inp);cursor:pointer;flex-shrink:0}
+.cr{display:flex;gap:7px;align-items:center}
+.cr input[type=text]{font-family:'Space Mono',monospace;font-size:0.76rem}
+.trow{display:flex;align-items:center;justify-content:space-between;padding:6px 9px;border:1px solid var(--bf);border-radius:6px;background:var(--inp);margin-bottom:7px;cursor:pointer;transition:border-color 0.18s;box-shadow:inset 0 1px 3px rgba(0,0,0,0.38)}
+.trow:hover{border-color:var(--bm)}
+.tlbl{font-size:0.8rem;color:var(--s3)}
+.tsw{width:33px;height:18px;background:var(--s5);border-radius:9px;position:relative;transition:background 0.22s;flex-shrink:0;border:1px solid rgba(0,0,0,0.3)}
+.tsw.on{background:linear-gradient(135deg,#384a56,#58788c);box-shadow:0 0 10px rgba(212,232,248,0.18)}
+.tsw::after{content:'';width:11px;height:11px;background:linear-gradient(135deg,#e0eaf4,#a8bcc8);border-radius:50%;position:absolute;top:2.5px;left:2.5px;transition:left 0.22s;box-shadow:0 1px 3px rgba(0,0,0,0.5)}
+.tsw.on::after{left:17.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:7px 15px;border-radius:6px;font-family:'Orbitron',monospace;font-size:0.62rem;letter-spacing:0.1em;font-weight:500;text-transform:uppercase;cursor:pointer;border:none;transition:all 0.18s;white-space:nowrap;text-decoration:none}
+.bsil{background:var(--bs);color:var(--s2);border:1px solid var(--bm);box-shadow:var(--gls),var(--ig)}
+.bsil:hover{background:var(--bsh);color:var(--s1);border-color:var(--bb);box-shadow:var(--glss),var(--ig);transform:translateY(-1px)}
+.bgh{background:transparent;color:var(--s4);border:1px solid var(--bf)}
+.bgh:hover{color:var(--s2);border-color:var(--bm);background:rgba(212,232,248,0.04)}
+.bdn{background:rgba(255,68,85,0.07);color:var(--red);border:1px solid rgba(255,68,85,0.2)}
+.bdn:hover{background:rgba(255,68,85,0.15)}
+.bsm{padding:4px 9px;font-size:0.57rem}
+.bfull{width:100%}
+.bic{padding:5px;width:27px;height:27px;border-radius:5px}
+.send-bar{padding:11px 13px;border-top:1px solid var(--bf);background:var(--mp);display:flex;gap:8px;align-items:center;flex-shrink:0;box-shadow:var(--ig)}
+.send-btn{flex:1;padding:10px;font-family:'Orbitron',monospace;font-size:0.68rem;letter-spacing:0.18em;text-transform:uppercase;cursor:pointer;border-radius:7px;background:linear-gradient(158deg,#222c34 0%,#182030 20%,#101820 45%,#0c1218 55%,#141c26 72%,#1e2c38 88%,#28363e 100%);color:var(--sb);border:1px solid var(--bb);box-shadow:0 0 22px rgba(212,232,248,0.12),0 0 56px rgba(212,232,248,0.03),inset 0 1px 0 rgba(255,255,255,0.08),inset 0 -1px 0 rgba(0,0,0,0.5);position:relative;overflow:hidden;transition:all 0.22s}
+.send-btn::before{content:'';position:absolute;top:0;left:-80%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.055),transparent);transform:skewX(-15deg);transition:left 0.52s}
+.send-btn:hover::before{left:140%}
+.send-btn:hover{color:#fff;border-color:rgba(212,232,248,0.48);box-shadow:0 0 34px rgba(212,232,248,0.2),0 0 70px rgba(212,232,248,0.05),inset 0 1px 0 rgba(255,255,255,0.11),inset 0 -1px 0 rgba(0,0,0,0.5);transform:translateY(-1px)}
+.send-btn:active{transform:translateY(0)}
+.send-btn.busy{opacity:0.55;cursor:not-allowed}
+.center{display:flex;flex-direction:column;background:var(--deep);overflow:hidden}
+.chdr{padding:9px 15px;background:var(--mp);border-bottom:1px solid var(--bf);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;box-shadow:var(--ig)}
+.tabs{display:flex;gap:2px}
+.tab{padding:5px 12px;border-radius:5px;font-family:'Orbitron',monospace;font-size:0.58rem;letter-spacing:0.1em;cursor:pointer;color:var(--s4);transition:all 0.18s;border:1px solid transparent;text-transform:uppercase}
+.tab.active{background:rgba(212,232,248,0.06);color:var(--sb);border-color:var(--bm);box-shadow:var(--gls)}
+.tab:not(.active):hover{color:var(--s2);background:rgba(212,232,248,0.03)}
+.prev-area{flex:1;overflow-y:auto;padding:16px;scrollbar-width:thin;scrollbar-color:var(--s5) transparent;display:flex;flex-direction:column;gap:12px}
+.prev-area::-webkit-scrollbar{width:3px}
+.prev-area::-webkit-scrollbar-thumb{background:var(--s5);border-radius:3px}
+.dc-wrap{display:flex;gap:13px;padding:7px 9px;border-radius:4px;transition:background 0.12s}
+.dc-wrap:hover{background:rgba(255,255,255,0.012)}
+.av{width:37px;height:37px;border-radius:50%;background:var(--bs);border:1px solid var(--bm);display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:0.82rem;font-weight:700;color:var(--s2);flex-shrink:0;overflow:hidden;box-shadow:var(--gls)}
+.av img{width:100%;height:100%;object-fit:cover}
+.dc-body{flex:1;min-width:0}
+.dc-hdr{display:flex;align-items:baseline;gap:7px;margin-bottom:3px}
+.dc-u{font-weight:600;font-size:0.9rem;color:var(--sb)}
+.dc-bot{font-size:0.6rem;padding:1px 5px;border-radius:3px;background:rgba(212,232,248,0.08);border:1px solid var(--bm);color:var(--s3);font-family:'Space Mono',monospace}
+.dc-ts{font-size:0.65rem;color:var(--s5);font-family:'Space Mono',monospace}
+.dc-txt{color:var(--s2);font-size:0.9rem;line-height:1.55;word-break:break-word;white-space:pre-wrap}
+.ecard{display:flex;border-radius:4px;overflow:hidden;background:#17181a;border:1px solid rgba(255,255,255,0.05);max-width:490px;margin-top:5px}
+.ebar{width:4px;flex-shrink:0}
+.econt{flex:1;padding:10px 12px;min-width:0}
+.etop{display:flex;align-items:flex-start}
+.emain{flex:1;min-width:0}
+.eau-row{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.eau-ico{width:21px;height:21px;border-radius:50%;overflow:hidden}
+.eau-nm{font-size:0.77rem;font-weight:600;color:#ddd}
+.ettl{font-size:0.93rem;font-weight:700;color:#7ab8f5;margin-bottom:5px;word-break:break-word}
+.ettl a{color:inherit;text-decoration:none}
+.edesc{font-size:0.83rem;color:#d0d0d0;line-height:1.5;margin-bottom:8px;white-space:pre-wrap;word-break:break-word}
+.efgrid{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}
+.ef{flex:1;min-width:110px}.ef.inl{flex-basis:calc(33% - 7px)}
+.ef-n{font-size:0.77rem;font-weight:700;color:#d0d0d0;margin-bottom:2px}
+.ef-v{font-size:0.77rem;color:#aaa;white-space:pre-wrap}
+.eimg{width:100%;max-width:370px;border-radius:3px;margin-bottom:8px}
+.eimg img{width:100%;display:block}
+.ethumb{width:74px;height:74px;border-radius:4px;overflow:hidden;margin-left:13px;flex-shrink:0}
+.ethumb img{width:100%;height:100%;object-fit:cover}
+.efoot{display:flex;align-items:center;gap:7px;margin-top:6px}
+.efoot-ico{width:18px;height:18px;border-radius:50%;overflow:hidden}
+.efoot-txt{font-size:0.72rem;color:#666}
+.log-body{flex:1;overflow-y:auto;padding:10px;font-family:'Space Mono',monospace;font-size:0.67rem;scrollbar-width:thin;scrollbar-color:var(--s5) transparent}
+.log-body::-webkit-scrollbar{width:3px}
+.log-body::-webkit-scrollbar-thumb{background:var(--s5);border-radius:3px}
+.lr{display:flex;gap:9px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,0.018);line-height:1.4}
+.lt{color:var(--s5);flex-shrink:0}
+.lk{flex-shrink:0;width:54px}
+.lk.info{color:#88a8c0}.lk.success{color:var(--grn)}.lk.error{color:var(--red)}.lk.warn{color:var(--amb)}
+.lm{color:var(--s3);word-break:break-all}
+#jsonOut{flex:1;width:100%;height:100%;background:var(--inp);border:none;color:#7ab4d4;font-family:'Space Mono',monospace;font-size:0.7rem;padding:13px;resize:none;outline:none;line-height:1.6;border-radius:0}
+.hi-item{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border:1px solid var(--bf);border-radius:5px;margin-bottom:5px;cursor:pointer;background:var(--inp);transition:border-color 0.15s;box-shadow:inset 0 1px 2px rgba(0,0,0,0.32)}
+.hi-item:hover{border-color:var(--bm)}
+.hi-url{font-family:'Space Mono',monospace;font-size:0.63rem;color:var(--s4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;margin-right:7px}
+.fi{background:var(--inp);border:1px solid var(--bf);border-radius:6px;padding:9px;margin-bottom:7px;box-shadow:inset 0 1px 3px rgba(0,0,0,0.32)}
+.fi-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.fi-n{font-family:'Space Mono',monospace;font-size:0.6rem;color:var(--s5);letter-spacing:0.1em}
+
+/* CREDENTIALS */
+#page-creds{display:none;align-items:center;justify-content:center;background:var(--void)}
+#page-creds.active{display:flex}
+.cw{width:100%;max-width:800px;padding:28px 22px;display:flex;flex-direction:column;gap:22px}
+.ch{text-align:center;margin-bottom:4px}
+.ce{font-family:'Space Mono',monospace;font-size:0.6rem;letter-spacing:0.35em;color:var(--s4);text-transform:uppercase;margin-bottom:9px}
+.ct{font-family:'Orbitron',monospace;font-size:1.9rem;font-weight:700;letter-spacing:0.1em;background:linear-gradient(130deg,#fff 0%,#d4e4f4 30%,#90b0cc 65%,#bcd2e8 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 22px rgba(212,232,248,0.28));margin-bottom:5px}
+.cs{font-size:0.86rem;color:var(--s4);letter-spacing:0.04em}
+.cg{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.cc{background:var(--gs);border:1px solid var(--bm);border-radius:13px;padding:26px 20px;display:flex;flex-direction:column;align-items:center;gap:13px;text-align:center;position:relative;overflow:hidden;box-shadow:0 0 28px rgba(212,232,248,0.055),0 0 75px rgba(212,232,248,0.018),inset 0 1px 0 rgba(255,255,255,0.075),inset 0 -1px 0 rgba(0,0,0,0.44);transition:all 0.24s}
+.cc::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.11),transparent)}
+.cc::after{content:'';position:absolute;top:0;left:-28%;width:36%;height:30%;background:linear-gradient(135deg,rgba(255,255,255,0.042),transparent);border-radius:0 0 60% 0;pointer-events:none}
+.cc:hover{border-color:var(--bb);box-shadow:var(--glss),inset 0 1px 0 rgba(255,255,255,0.09),inset 0 -1px 0 rgba(0,0,0,0.44);transform:translateY(-3px)}
+.ciw{width:52px;height:52px;background:var(--bs);border:1px solid var(--bm);border-radius:13px;display:flex;align-items:center;justify-content:center;box-shadow:var(--gls),var(--ig);position:relative;overflow:hidden;flex-shrink:0}
+.ciw::before{content:'';position:absolute;top:0;left:-28%;width:55%;height:46%;background:linear-gradient(135deg,rgba(255,255,255,0.09),transparent);border-radius:0 0 50% 0}
+.ciw svg{position:relative;z-index:1}
+.ctype{font-family:'Space Mono',monospace;font-size:0.56rem;letter-spacing:0.28em;color:var(--s4);text-transform:uppercase;margin-bottom:2px}
+.cname{font-family:'Orbitron',monospace;font-size:0.82rem;font-weight:600;letter-spacing:0.08em;color:var(--sb)}
+.cval{font-family:'Space Mono',monospace;font-size:0.74rem;color:var(--s3);word-break:break-all;line-height:1.5;padding:6px 11px;background:rgba(0,0,0,0.34);border:1px solid var(--bf);border-radius:7px;width:100%;box-shadow:inset 0 1px 3px rgba(0,0,0,0.42)}
+.cbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 13px;border-radius:8px;font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:0.12em;text-transform:uppercase;font-weight:600;cursor:pointer;border:none;text-decoration:none;transition:all 0.2s;background:var(--bs);color:var(--s2);border:1px solid var(--bm);box-shadow:var(--gls),var(--ig);position:relative;overflow:hidden}
+.cbtn::before{content:'';position:absolute;top:0;left:-80%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.065),transparent);transform:skewX(-15deg);transition:left 0.44s}
+.cbtn:hover::before{left:140%}
+.cbtn:hover{background:var(--bsh);color:var(--s1);border-color:var(--bb);box-shadow:var(--glss),var(--ig);transform:translateY(-1px)}
+.cdiv{height:1px;background:linear-gradient(90deg,transparent,var(--bm),transparent);margin:2px 0}
+.cfoot{text-align:center;font-family:'Space Mono',monospace;font-size:0.62rem;color:var(--s5);letter-spacing:0.1em;padding-top:2px}
+
+.toast-wrap{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.toast{padding:8px 15px;border-radius:8px;font-family:'Space Mono',monospace;font-size:0.66rem;display:flex;align-items:center;gap:9px;border:1px solid;animation:tin 0.26s ease;pointer-events:all;backdrop-filter:blur(10px)}
+.toast.success{background:rgba(68,238,136,0.07);border-color:rgba(68,238,136,0.26);color:var(--grn)}
+.toast.error{background:rgba(255,68,85,0.07);border-color:rgba(255,68,85,0.26);color:var(--red)}
+.toast.info{background:rgba(212,232,248,0.05);border-color:rgba(212,232,248,0.2);color:var(--s2)}
+@keyframes tin{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:12px;height:12px;border:2px solid rgba(212,232,248,0.13);border-top-color:var(--s2);border-radius:50%;animation:spin 0.72s linear infinite}
+.flash{animation:fla 0.88s ease}
+@keyframes fla{0%,100%{border-color:var(--bf)}50%{border-color:var(--bb);box-shadow:var(--gls)}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-gem">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+        <polygon points="12,2 22,8.5 22,15.5 12,22 2,15.5 2,8.5" stroke="rgba(212,232,248,0.65)" stroke-width="1.2" fill="none"/>
+        <circle cx="12" cy="12" r="3" fill="rgba(212,232,248,0.42)"/>
+        <line x1="12" y1="2" x2="12" y2="9" stroke="rgba(212,232,248,0.32)" stroke-width="0.9"/>
+        <line x1="22" y1="8.5" x2="15" y2="11" stroke="rgba(212,232,248,0.32)" stroke-width="0.9"/>
+        <line x1="22" y1="15.5" x2="15" y2="13" stroke="rgba(212,232,248,0.32)" stroke-width="0.9"/>
+        <line x1="12" y1="22" x2="12" y2="15" stroke="rgba(212,232,248,0.32)" stroke-width="0.9"/>
+        <line x1="2" y1="15.5" x2="9" y2="13" stroke="rgba(212,232,248,0.32)" stroke-width="0.9"/>
+        <line x1="2" y1="8.5" x2="9" y2="11" stroke="rgba(212,232,248,0.32)" stroke-width="0.9"/>
+      </svg>
+    </div>
+    <div>
+      <div class="logo-name">xHub</div>
+      <div class="logo-tag">Embed Sender</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showPage('sender',this)">Sender</button>
+    <button class="nav-btn" onclick="showPage('creds',this)">Credentials</button>
+  </nav>
+  <div class="sp" id="statusPill">
+    <div class="sdot" id="sDot"></div>
+    <span id="sText">DISCONNECTED</span>
+  </div>
+</div>
+
+<div class="app-root">
+
+  <!-- SENDER -->
+  <div class="page active" id="page-sender">
+    <div class="panel">
+      <div class="phdr"><div class="phdr-t"><div class="phdr-dot"></div>Connection</div></div>
+      <div class="pbody">
+        <div class="sec">
+          <div class="sl nt">Discord Webhook URL</div>
+          <div class="fld"><input type="url" id="webhookUrl" placeholder="https://discord.com/api/webhooks/..."></div>
+          <div style="display:flex;gap:7px;margin-top:7px">
+            <button class="btn bsil bsm" style="flex:1" onclick="saveWebhook()">+ Save</button>
+            <button class="btn bgh bsm" onclick="validateWebhook()">Validate</button>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sl" onclick="ct(this,'savedBody')">Saved Webhooks</div>
+          <div class="cb" id="savedBody"><div id="histList"><div style="font-size:0.7rem;color:var(--s5);padding:5px 0;font-family:'Space Mono',monospace">No saved webhooks yet.</div></div></div>
+        </div>
+        <div class="sec">
+          <div class="sl" onclick="ct(this,'identBody')">Bot Identity</div>
+          <div class="cb" id="identBody">
+            <div class="fld"><div class="fl">Username Override</div><input type="text" id="msgUser" placeholder="xHub Bot" oninput="upv()"></div>
+            <div class="fld"><div class="fl">Avatar URL</div><input type="url" id="msgAvatar" placeholder="https://..." oninput="upv()"></div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sl nt">Message Content</div>
+          <div class="fld"><div class="fl">Content <span class="badge">Markdown OK</span></div><textarea id="msgContent" rows="3" placeholder="Type your message... (**bold**, `code`)" oninput="upv()"></textarea></div>
+          <div class="trow" onclick="dtgl('ttsTgl')"><span class="tlbl">TTS (Text-to-Speech)</span><div class="tsw" id="ttsTgl"></div></div>
+        </div>
+      </div>
+      <div class="send-bar">
+        <button class="btn bgh bic" title="Reset" onclick="resetAll()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.6"/></svg></button>
+        <button class="send-btn" id="sendBtn" onclick="sendMsg()">&#9889; Send Webhook</button>
+      </div>
+    </div>
+
+    <div class="center">
+      <div class="chdr">
+        <div class="tabs">
+          <div class="tab active" onclick="stab('preview',this)">Preview</div>
+          <div class="tab" onclick="stab('log',this)">Console</div>
+          <div class="tab" onclick="stab('json',this)">JSON</div>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn bgh bsm" onclick="clearArea()">Clear</button>
+          <button class="btn bsil bsm" onclick="upv()">Refresh</button>
+        </div>
+      </div>
+      <div id="tabPreview" class="prev-area">
+        <div class="dc-wrap" id="dcWrap">
+          <div class="av" id="prevAv">xH</div>
+          <div class="dc-body">
+            <div class="dc-hdr"><span class="dc-u" id="prevUser">xHub Bot</span><span class="dc-bot">BOT</span><span class="dc-ts" id="prevTime">Today at 00:00</span></div>
+            <div class="dc-txt" id="prevContent"><span style="color:var(--s5);font-style:italic">Your message preview appears here...</span></div>
+            <div id="prevEmbed"></div>
+          </div>
+        </div>
+      </div>
+      <div id="tabLog" class="log-body" style="display:none"><div id="logList"><div class="lr"><span class="lt">--:--:--</span><span class="lk info">INFO</span><span class="lm">xHub initialized. Paste your webhook to begin.</span></div></div></div>
+      <div id="tabJson" style="display:none;flex:1;overflow:hidden"><textarea id="jsonOut" readonly></textarea></div>
+    </div>
+
+    <div class="panel">
+      <div class="phdr">
+        <div class="phdr-t"><div class="phdr-dot"></div>Embed Builder</div>
+        <div style="display:flex;align-items:center;gap:7px;cursor:pointer" onclick="dtgl('embedOn');upv()">
+          <span style="font-size:0.6rem;color:var(--s4);font-family:'Space Mono',monospace;letter-spacing:0.05em">ENABLE</span>
+          <div class="tsw on" id="embedOn"></div>
+        </div>
+      </div>
+      <div class="pbody">
+        <div class="sec">
+          <div class="sl nt">Accent Color</div>
+          <div class="cr"><input type="color" id="eColor" value="#98aec0" oninput="scol(this)"><input type="text" id="eColorHex" value="#98aec0" placeholder="#98aec0" oninput="scolh(this)"></div>
+        </div>
+        <div class="sec">
+          <div class="sl" onclick="ct(this,'authorBody')">Author</div>
+          <div class="cb" id="authorBody">
+            <div class="fld"><div class="fl">Author Name</div><input type="text" id="eAN" placeholder="Author" oninput="upv()"></div>
+            <div class="fld"><div class="fl">Author URL</div><input type="url" id="eAU" placeholder="https://..." oninput="upv()"></div>
+            <div class="fld"><div class="fl">Author Icon URL</div><input type="url" id="eAI" placeholder="https://..." oninput="upv()"></div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sl nt">Title &amp; Description</div>
+          <div class="fld"><div class="fl">Title</div><input type="text" id="eTitle" placeholder="Embed Title" oninput="upv()"></div>
+          <div class="fld"><div class="fl">Title URL</div><input type="url" id="eTitleUrl" placeholder="https://..." oninput="upv()"></div>
+          <div class="fld"><div class="fl">Description <span class="badge">Markdown</span></div><textarea id="eDesc" rows="4" placeholder="Embed description..." oninput="upv()"></textarea></div>
+        </div>
+        <div class="sec">
+          <div class="sl" onclick="ct(this,'imgBody')">Images</div>
+          <div class="cb" id="imgBody">
+            <div class="fld"><div class="fl">Image URL</div><input type="url" id="eImg" placeholder="https://..." oninput="upv()"></div>
+            <div class="fld"><div class="fl">Thumbnail URL</div><input type="url" id="eThumb" placeholder="https://..." oninput="upv()"></div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sl" onclick="ct(this,'fieldsBody')">Fields</div>
+          <div class="cb" id="fieldsBody"><div id="fieldsList"></div><button class="btn bgh bsm bfull" onclick="addField()" style="margin-top:3px">+ Add Field</button></div>
+        </div>
+        <div class="sec">
+          <div class="sl" onclick="ct(this,'footerBody')">Footer</div>
+          <div class="cb" id="footerBody">
+            <div class="fld"><div class="fl">Footer Text</div><input type="text" id="eFooter" placeholder="Footer text" oninput="upv()"></div>
+            <div class="fld"><div class="fl">Footer Icon URL</div><input type="url" id="eFooterIcon" placeholder="https://..." oninput="upv()"></div>
+            <div class="trow" onclick="dtgl('eTs');upv()"><span class="tlbl">Include Timestamp</span><div class="tsw" id="eTs"></div></div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sl nt">Import / Export</div>
+          <div style="display:flex;gap:7px">
+            <button class="btn bgh bsm" style="flex:1" onclick="exportJSON()">Export JSON</button>
+            <button class="btn bgh bsm" style="flex:1" onclick="importJSON()">Import JSON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREDENTIALS -->
+  <div class="page" id="page-creds">
+    <div class="cw">
+      <div class="ch">
+        <div class="ce">xHub &middot; Official Credentials</div>
+        <div class="ct">Developer &amp; Links</div>
+        <div class="cs">Official developer contact, support server, and website</div>
+      </div>
+      <div class="cdiv"></div>
+      <div class="cg">
+
+        <div class="cc">
+          <div class="ciw">
+            <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="rgba(212,232,248,0.7)" stroke-width="1.4">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+          </div>
+          <div><div class="ctype">Developer</div><div class="cname">shadowsprint001</div></div>
+          <div class="cval">Discord ID &middot; shadowsprint001</div>
+          <a class="cbtn" href="https://discord.com/users/shadowsprint001" target="_blank" rel="noopener">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="opacity:0.8"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.002.022.015.043.03.056A19.9 19.9 0 0 0 6.1 21.025a.077.077 0 0 0 .084-.026 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+            Contact on Discord
+          </a>
+        </div>
+
+        <div class="cc">
+          <div class="ciw">
+            <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="rgba(212,232,248,0.7)" stroke-width="1.4">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+          </div>
+          <div><div class="ctype">Support Server</div><div class="cname">xHub Official</div></div>
+          <div class="cval">discord.gg/djHPPv4V8T</div>
+          <a class="cbtn" href="https://discord.gg/djHPPv4V8T" target="_blank" rel="noopener">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            Join Support Server
+          </a>
+        </div>
+
+        <div class="cc">
+          <div class="ciw">
+            <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="rgba(212,232,248,0.7)" stroke-width="1.4">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+          </div>
+          <div><div class="ctype">Official Website</div><div class="cname">xhub.com</div></div>
+          <div class="cval">https://xhub.com/</div>
+          <a class="cbtn" href="https://xhub.com/" target="_blank" rel="noopener">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            Visit Official Website
+          </a>
+        </div>
+
+      </div>
+      <div class="cdiv"></div>
+      <div class="cfoot">xHub Embed Sender &nbsp;&middot;&nbsp; Built by shadowsprint001 &nbsp;&middot;&nbsp; All rights reserved</div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+let savedHooks=JSON.parse(localStorage.getItem('xhub_hooks')||'[]');
+let fields=[];let atab='preview';
+window.addEventListener('DOMContentLoaded',()=>{renderHooks();upv();tick();setInterval(tick,10000);addLog('info','xHub initialized. Paste your Discord webhook URL to begin.');});
+function tick(){const d=new Date();const t=[d.getHours(),d.getMinutes()].map(x=>x.toString().padStart(2,'0')).join(':');const el=document.getElementById('prevTime');if(el)el.textContent='Today at '+t;}
+function showPage(name,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));document.getElementById('page-'+name).classList.add('active');btn.classList.add('active');}
+function stab(name,el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');atab=name;document.getElementById('tabPreview').style.display=name==='preview'?'flex':'none';document.getElementById('tabLog').style.display=name==='log'?'block':'none';document.getElementById('tabJson').style.display=name==='json'?'block':'none';if(name==='json')document.getElementById('jsonOut').value=JSON.stringify(buildPayload(),null,2);}
+function ct(lbl,bodyId){lbl.classList.toggle('coll');document.getElementById(bodyId).classList.toggle('hi');}
+function dtgl(id){document.getElementById(id).classList.toggle('on');}
+function saveWebhook(){const url=document.getElementById('webhookUrl').value.trim();if(!url){toast('error','Paste a webhook URL first');return;}if(!url.includes('discord.com/api/webhooks')){toast('error','Not a valid Discord webhook URL');return;}if(!savedHooks.includes(url)){savedHooks.unshift(url);if(savedHooks.length>12)savedHooks.pop();localStorage.setItem('xhub_hooks',JSON.stringify(savedHooks));renderHooks();toast('success','Webhook saved');addLog('success','Saved: '+url.slice(0,50)+'...');}else toast('info','Already saved');}
+function renderHooks(){const el=document.getElementById('histList');if(!savedHooks.length){el.innerHTML='<div style="font-size:0.7rem;color:var(--s5);padding:5px 0;font-family:\'Space Mono\',monospace">No saved webhooks yet.</div>';return;}el.innerHTML=savedHooks.map((u,i)=>'<div class="hi-item" onclick="loadHook(\''+u.replace(/'/g,"\\'")+'\')">'+'<span class="hi-url">'+u.replace('https://discord.com/api/webhooks/','.../')+'</span>'+'<button class="btn bdn bsm" onclick="event.stopPropagation();delHook('+i+')" style="padding:2px 7px;font-family:inherit;font-size:0.58rem">&#x2715;</button></div>').join('');}
+function loadHook(url){document.getElementById('webhookUrl').value=url;toast('info','Webhook loaded');addLog('info','Loaded: '+url.slice(0,50)+'...');}
+function delHook(i){savedHooks.splice(i,1);localStorage.setItem('xhub_hooks',JSON.stringify(savedHooks));renderHooks();toast('info','Removed');}
+async function validateWebhook(){const url=document.getElementById('webhookUrl').value.trim();if(!url){toast('error','No URL entered');return;}addLog('info','Validating...');try{const r=await fetch(url);const d=await r.json();if(d.id){setStatus('ok','VALID · '+(d.name||'Webhook'));toast('success','Valid: '+(d.name||d.id));addLog('success','Valid — '+d.name+' ('+d.id+')');}else{setStatus('err','INVALID');toast('error','Invalid webhook');addLog('error','Invalid');}}catch(e){setStatus('err','ERROR');toast('error','Network error');addLog('error','Error: '+e.message);}}
+function setStatus(s,t){document.getElementById('sDot').className='sdot '+s;document.getElementById('sText').textContent=t;}
+function addField(){fields.push({id:Date.now(),name:'',value:'',inline:false});renderFields();}
+function removeField(id){fields=fields.filter(f=>f.id!==id);renderFields();upv();}
+function renderFields(){document.getElementById('fieldsList').innerHTML=fields.map((f,i)=>'<div class="fi"><div class="fi-hdr"><span class="fi-n">FIELD '+(i+1)+'</span><div style="display:flex;gap:6px;align-items:center"><label style="display:flex;align-items:center;gap:5px;font-size:0.68rem;color:var(--s4);cursor:pointer"><input type="checkbox" '+(f.inline?'checked':'')+' onchange="fi('+f.id+',this.checked)" style="width:auto;accent-color:var(--s3)"> Inline</label><button class="btn bdn bsm" onclick="removeField('+f.id+')" style="padding:2px 6px;font-family:inherit;font-size:0.58rem">&#x2715;</button></div></div><input type="text" placeholder="Field name" value="'+esc(f.name)+'" oninput="fn('+f.id+',this.value)" style="margin-bottom:6px"><textarea rows="2" placeholder="Field value" oninput="fv('+f.id+',this.value)" style="min-height:44px">'+esc(f.value)+'</textarea></div>').join('');}
+function fn(id,v){fields.find(f=>f.id===id).name=v;upv();}
+function fv(id,v){fields.find(f=>f.id===id).value=v;upv();}
+function fi(id,v){fields.find(f=>f.id===id).inline=v;upv();}
+function scol(i){document.getElementById('eColorHex').value=i.value;upv();}
+function scolh(i){const v=i.value.trim();if(/^#[0-9A-Fa-f]{6}$/.test(v)){document.getElementById('eColor').value=v;upv();}}
+function buildPayload(){const user=document.getElementById('msgUser').value.trim();const av=document.getElementById('msgAvatar').value.trim();const content=document.getElementById('msgContent').value;const tts=document.getElementById('ttsTgl').classList.contains('on');const emOn=document.getElementById('embedOn').classList.contains('on');const p={};if(content)p.content=content;p.tts=tts;if(user)p.username=user;if(av)p.avatar_url=av;if(emOn){const hex=document.getElementById('eColor').value;const em={color:parseInt(hex.replace('#',''),16)};const an=document.getElementById('eAN').value.trim();if(an){em.author={name:an};const au=document.getElementById('eAU').value.trim();const ai=document.getElementById('eAI').value.trim();if(au)em.author.url=au;if(ai)em.author.icon_url=ai;}const tit=document.getElementById('eTitle').value.trim();const turl=document.getElementById('eTitleUrl').value.trim();const desc=document.getElementById('eDesc').value.trim();if(tit)em.title=tit;if(tit&&turl)em.url=turl;if(desc)em.description=desc;const img=document.getElementById('eImg').value.trim();const thumb=document.getElementById('eThumb').value.trim();if(img)em.image={url:img};if(thumb)em.thumbnail={url:thumb};const af=fields.filter(f=>f.name||f.value);if(af.length)em.fields=af.map(f=>({name:f.name||'\u200b',value:f.value||'\u200b',inline:f.inline}));const ft=document.getElementById('eFooter').value.trim();const fi2=document.getElementById('eFooterIcon').value.trim();if(ft||fi2){em.footer={};if(ft)em.footer.text=ft;if(fi2)em.footer.icon_url=fi2;}if(document.getElementById('eTs').classList.contains('on'))em.timestamp=new Date().toISOString();if(Object.keys(em).length>1)p.embeds=[em];}return p;}
+function upv(){const p=buildPayload();const user=p.username||'xHub Bot';const av=p.avatar_url;const avEl=document.getElementById('prevAv');if(av){avEl.innerHTML='<img src="'+esc(av)+'" onerror="this.parentElement.innerHTML=\''+esc(user[0]?.toUpperCase()||'x')+'\'">';}else{avEl.innerHTML=user[0]?.toUpperCase()||'x';}document.getElementById('prevUser').textContent=user;const ce=document.getElementById('prevContent');ce.innerHTML=p.content?rmd(p.content):'<span style="color:var(--s5);font-style:italic">No message content</span>';document.getElementById('prevEmbed').innerHTML=p.embeds&&p.embeds[0]?rendEmbed(p.embeds[0]):'';if(atab==='json')document.getElementById('jsonOut').value=JSON.stringify(p,null,2);}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function rmd(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/`(.+?)`/g,'<code style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:3px;font-family:Space Mono,monospace;font-size:0.82em">$1</code>').replace(/~~(.+?)~~/g,'<del>$1</del>').replace(/\n/g,'<br>');}
+function rendEmbed(e){const hex='#'+(e.color||0x98aec0).toString(16).padStart(6,'0');let h='<div class="ecard"><div class="ebar" style="background:'+hex+'"></div><div class="econt">';const ht=e.thumbnail&&e.thumbnail.url;if(ht)h+='<div class="etop">';let m='';if(e.author){m+='<div class="eau-row">';if(e.author.icon_url)m+='<div class="eau-ico"><img src="'+esc(e.author.icon_url)+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div>';const an=e.author.url?'<a href="'+esc(e.author.url)+'" target="_blank" style="color:inherit;text-decoration:none">'+esc(e.author.name||'')+'</a>':esc(e.author.name||'');m+='<span class="eau-nm">'+an+'</span></div>';}if(e.title){const t=e.url?'<a href="'+esc(e.url)+'" target="_blank">'+rmd(e.title)+'</a>':rmd(e.title);m+='<div class="ettl">'+t+'</div>';}if(e.description)m+='<div class="edesc">'+rmd(e.description)+'</div>';if(e.fields&&e.fields.length){m+='<div class="efgrid">';e.fields.forEach(f=>{m+='<div class="ef'+(f.inline?' inl':'')+'"><div class="ef-n">'+rmd(f.name)+'</div><div class="ef-v">'+rmd(f.value)+'</div></div>';});m+='</div>';}h+='<div class="emain">'+m+'</div>';if(ht)h+='<div class="ethumb"><img src="'+esc(e.thumbnail.url)+'" onerror="this.style.display=\'none\'"></div></div>';if(e.image&&e.image.url)h+='<div class="eimg"><img src="'+esc(e.image.url)+'" onerror="this.style.display=\'none\'"></div>';if(e.footer||e.timestamp){h+='<div class="efoot">';if(e.footer&&e.footer.icon_url)h+='<div class="efoot-ico"><img src="'+esc(e.footer.icon_url)+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div>';const pts=[];if(e.footer&&e.footer.text)pts.push(esc(e.footer.text));if(e.timestamp)pts.push(new Date(e.timestamp).toLocaleString());h+='<span class="efoot-txt">'+pts.join(' &middot; ')+'</span></div>';}h+='</div></div>';return h;}
+async function sendMsg(){const url=document.getElementById('webhookUrl').value.trim();if(!url){toast('error','No webhook URL entered');const el=document.getElementById('webhookUrl');el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),900);return;}if(!url.includes('discord.com/api/webhooks')){toast('error','Invalid Discord webhook URL');return;}const p=buildPayload();if(!p.content&&!p.embeds){toast('error','Nothing to send');return;}const btn=document.getElementById('sendBtn');btn.classList.add('busy');btn.innerHTML='<div class="spinner" style="margin:0 auto"></div>';addLog('info','Sending to Discord...');setStatus('','SENDING...');try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});if(r.ok||r.status===204){toast('success','Message delivered!');addLog('success','HTTP '+r.status);setStatus('ok','SENT \u2713');flashSent();setTimeout(()=>setStatus('ok','CONNECTED'),3000);}else{const err=await r.json().catch(()=>({}));const msg=err.message||'HTTP '+r.status;toast('error','Discord: '+msg);addLog('error','Failed: '+msg);setStatus('err','ERROR '+r.status);}}catch(e){toast('error','Network error');addLog('error','Network: '+e.message);setStatus('err','NET ERROR');}finally{btn.classList.remove('busy');btn.innerHTML='&#9889; Send Webhook';}}
+function flashSent(){const w=document.getElementById('dcWrap');w.style.background='rgba(68,238,136,0.04)';w.style.outline='1px solid rgba(68,238,136,0.18)';w.style.borderRadius='5px';setTimeout(()=>{w.style.background='';w.style.outline='';},2200);}
+function addLog(type,msg){const c=document.getElementById('logList');const d=new Date();const t=[d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>x.toString().padStart(2,'0')).join(':');const r=document.createElement('div');r.className='lr';r.innerHTML='<span class="lt">'+t+'</span><span class="lk '+type+'">'+type.toUpperCase()+'</span><span class="lm">'+msg+'</span>';c.appendChild(r);c.scrollTop=c.scrollHeight;}
+function clearArea(){document.getElementById('logList').innerHTML='';document.getElementById('jsonOut').value='';}
+function toast(type,msg){const c=document.getElementById('toastWrap');const el=document.createElement('div');const icons={success:'\u2713',error:'\u2717',info:'\u25c8'};el.className='toast '+type;el.innerHTML='<span>'+(icons[type]||'\u00b7')+'</span><span>'+msg+'</span>';c.appendChild(el);setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity 0.24s';setTimeout(()=>el.remove(),250);},3000);}
+function resetAll(){if(!confirm('Reset all fields?'))return;document.querySelectorAll('#page-sender input[type=text],#page-sender input[type=url],#page-sender textarea').forEach(el=>{if(el.id!=='webhookUrl')el.value='';});document.getElementById('eColor').value='#98aec0';document.getElementById('eColorHex').value='#98aec0';fields=[];renderFields();document.querySelectorAll('.tsw').forEach(t=>{if(t.id==='embedOn')t.classList.add('on');else t.classList.remove('on');});upv();toast('info','Reset');addLog('warn','Reset');}
+function exportJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(buildPayload(),null,2)],{type:'application/json'}));a.download='xhub-embed-'+Date.now()+'.json';a.click();toast('success','Exported');addLog('info','Exported JSON');}
+function importJSON(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.content)document.getElementById('msgContent').value=d.content;if(d.username)document.getElementById('msgUser').value=d.username;if(d.avatar_url)document.getElementById('msgAvatar').value=d.avatar_url;if(d.embeds&&d.embeds[0]){const em=d.embeds[0];if(em.color){const hx='#'+em.color.toString(16).padStart(6,'0');document.getElementById('eColor').value=hx;document.getElementById('eColorHex').value=hx;}if(em.title)document.getElementById('eTitle').value=em.title;if(em.url)document.getElementById('eTitleUrl').value=em.url;if(em.description)document.getElementById('eDesc').value=em.description;if(em.author){document.getElementById('eAN').value=em.author.name||'';document.getElementById('eAU').value=em.author.url||'';document.getElementById('eAI').value=em.author.icon_url||'';}if(em.image)document.getElementById('eImg').value=em.image.url||'';if(em.thumbnail)document.getElementById('eThumb').value=em.thumbnail.url||'';if(em.footer){document.getElementById('eFooter').value=em.footer.text||'';document.getElementById('eFooterIcon').value=em.footer.icon_url||'';}if(em.fields){fields=em.fields.map((f2,idx)=>({id:Date.now()+idx,name:f2.name||'',value:f2.value||'',inline:f2.inline||false}));renderFields();}document.getElementById('embedOn').classList.add('on');}upv();toast('success','Imported: '+f.name);addLog('success','Imported: '+f.name);}catch(err){toast('error','Invalid JSON');addLog('error','Import failed: '+err.message);}};r.readAsText(f);};i.click();}
+</script>
+</body>
+</html>
