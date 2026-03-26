@@ -208,6 +208,21 @@ input[type=color]{width:42px;height:33px;padding:2px 4px;border:1px solid var(--
 .am-tag{display:flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid var(--bf);border-radius:6px;background:var(--inp);cursor:pointer;transition:border-color 0.15s;font-size:0.72rem;color:var(--s4)}
 .am-tag:hover{border-color:var(--bm)}
 .am-tag .tsw{width:26px;height:14px}.am-tag .tsw::after{width:9px;height:9px;top:1.5px;left:1.5px}.am-tag .tsw.on::after{left:14px}
+/* Emoji loader panel */
+.emoji-grid{display:flex;flex-wrap:wrap;gap:3px;max-height:160px;overflow-y:auto;padding:5px;background:rgba(0,0,0,0.25);border:1px solid var(--bf);border-radius:6px;margin-top:7px;scrollbar-width:thin;scrollbar-color:var(--s5) transparent}
+.emoji-grid::-webkit-scrollbar{width:3px}
+.emoji-grid::-webkit-scrollbar-thumb{background:var(--s5);border-radius:3px}
+.emj{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 3px;border-radius:5px;cursor:pointer;transition:background 0.12s;width:42px;flex-shrink:0;position:relative}
+.emj:hover{background:rgba(212,232,248,0.09)}
+.emj:hover .emj-lbl{opacity:1;transform:translateY(0)}
+.emj img{width:26px;height:26px;object-fit:contain;image-rendering:auto}
+.emj-name{font-size:0.44rem;color:var(--s5);overflow:hidden;white-space:nowrap;width:100%;text-align:center;font-family:'Space Mono',monospace;text-overflow:ellipsis}
+.emj-lbl{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%) translateY(4px);background:#0e1216;border:1px solid var(--bm);border-radius:5px;padding:3px 7px;font-family:'Space Mono',monospace;font-size:0.58rem;color:var(--sb);white-space:nowrap;pointer-events:none;opacity:0;transition:all 0.14s;z-index:999;box-shadow:var(--gls)}
+.emo-status{font-family:'Space Mono',monospace;font-size:0.63rem;color:var(--s4);padding:7px 0 3px;text-align:center}
+.emo-info{font-size:0.62rem;color:var(--s5);font-family:'Space Mono',monospace;margin-top:4px;line-height:1.6;padding:5px 7px;background:rgba(68,238,136,0.04);border:1px solid rgba(68,238,136,0.12);border-radius:5px}
+.emo-search{width:100%;background:var(--inp);border:1px solid var(--bf);color:var(--s2);font-family:'Rajdhani',sans-serif;font-size:0.82rem;padding:5px 8px;border-radius:5px;outline:none;transition:border-color 0.15s;margin-top:6px}
+.emo-search:focus{border-color:var(--bm)}
+.emo-search::placeholder{color:var(--s5)}
 </style>
 </head>
 <body>
@@ -267,11 +282,33 @@ input[type=color]{width:42px;height:33px;padding:2px 4px;border:1px solid var(--
             <div class="fld"><div class="fl">Avatar URL</div><input type="url" id="msgAvatar" placeholder="https://..." oninput="upv()"></div>
           </div>
         </div>
+        <!-- ─── SERVER EMOJIS ─── -->
+        <div class="sec">
+          <div class="sl" onclick="ct(this,'emoBody')">Server Emojis <span class="badge" style="font-size:0.5rem;margin-left:4px">:name: auto-resolve</span></div>
+          <div class="cb hi" id="emoBody">
+            <div class="fld">
+              <div class="fl">Bot Token <span class="badge">Stored locally</span></div>
+              <input type="password" id="botToken" placeholder="Bot Token..." oninput="saveBotToken()">
+              <div style="font-size:0.59rem;color:var(--s5);margin-top:3px;font-family:'Space Mono',monospace">Never sent anywhere — localStorage only</div>
+            </div>
+            <div class="fld">
+              <div class="fl">Guild / Server ID <span class="badge">Auto from Validate</span></div>
+              <input type="text" id="guildIdInput" placeholder="Paste or auto-filled from webhook...">
+            </div>
+            <button class="btn bsil bsm bfull" style="margin-top:5px;width:100%" onclick="fetchGuildEmojis()">⬇ Load Server Emojis</button>
+            <div id="emoStatus" class="emo-status" style="display:none"></div>
+            <div id="emoInfo" class="emo-info" style="display:none">
+              ✓ Emojis loaded! Use <strong>:name:</strong> anywhere in<br>content or embed — they'll auto-convert.
+            </div>
+            <input class="emo-search" id="emoSearch" placeholder="Search emojis..." oninput="filterEmojis(this.value)" style="display:none">
+            <div id="emoGrid" class="emoji-grid" style="display:none"></div>
+          </div>
+        </div>
         <div class="sec">
           <div class="sl nt">Message Content</div>
           <div class="emoji-tip">
-            Custom emoji format: <code>&lt;:name:id&gt;</code> or animated <code>&lt;a:name:id&gt;</code><br>
-            Get ID: right-click emoji → Copy ID (Dev Mode on)
+            Type <code>:emoji_name:</code> — auto-converted if emojis are loaded above.<br>
+            Or use full format: <code>&lt;:name:id&gt;</code> / <code>&lt;a:name:id&gt;</code> (animated)
           </div>
           <div class="fld"><div class="fl">Content <span class="badge">Markdown OK</span></div><textarea id="msgContent" rows="3" placeholder="Type your message... (**bold**, `code`, &lt;:emoji:id&gt;)" oninput="upv()"></textarea><div class="cnt-row"><span class="cnt" id="cntContent">0/2000</span></div></div>
           <div class="trow" onclick="dtgl('ttsTgl')"><span class="tlbl">TTS (Text-to-Speech)</span><div class="tsw" id="ttsTgl"></div></div>
@@ -452,6 +489,9 @@ input[type=color]{width:42px;height:33px;padding:2px 4px;border:1px solid var(--
 <script>
 let savedHooks=JSON.parse(localStorage.getItem('xhub_hooks')||'[]');
 let fields=[];let atab='preview';
+let guildEmojis={};  // name (lowercase) → {id, name, animated}
+let allEmojiList=[]; // full list for filtering
+let lastFocused=null;// last focused textarea/input (for emoji insert)
 const COLOR_PRESETS=[
   {c:'#5865F2',n:'Blurple'},{c:'#57F287',n:'Green'},{c:'#FEE75C',n:'Yellow'},
   {c:'#EB459E',n:'Fuchsia'},{c:'#ED4245',n:'Red'},{c:'#3498DB',n:'Blue'},
@@ -461,7 +501,21 @@ const COLOR_PRESETS=[
 ];
 function initColorPresets(){const el=document.getElementById('colorPresets');if(!el)return;el.innerHTML=COLOR_PRESETS.map(p=>'<div class="cpre" style="background:'+p.c+'" title="'+p.n+'" onclick="applyPreset(\''+p.c+'\')"></div>').join('');}
 function applyPreset(hex){document.getElementById('eColor').value=hex;document.getElementById('eColorHex').value=hex;upv();}
-window.addEventListener('DOMContentLoaded',()=>{renderHooks();initColorPresets();upv();tick();setInterval(tick,10000);addLog('info','xHub initialized. Paste your Discord webhook URL to begin.');});
+window.addEventListener('DOMContentLoaded',()=>{
+  renderHooks();
+  initColorPresets();
+  // Restore bot token
+  const bt=localStorage.getItem('xhub_bottoken');
+  if(bt)document.getElementById('botToken').value=bt;
+  const gi=localStorage.getItem('xhub_guildid');
+  if(gi)document.getElementById('guildIdInput').value=gi;
+  // Track last focused editable element
+  document.querySelectorAll('textarea,input[type=text]').forEach(el=>{
+    el.addEventListener('focus',()=>{lastFocused=el;});
+  });
+  upv();tick();setInterval(tick,10000);
+  addLog('info','xHub initialized. Paste your Discord webhook URL to begin.');
+});
 function tick(){const d=new Date();const t=[d.getHours(),d.getMinutes()].map(x=>x.toString().padStart(2,'0')).join(':');const el=document.getElementById('prevTime');if(el)el.textContent='Today at '+t;}
 function showPage(name,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));document.getElementById('page-'+name).classList.add('active');btn.classList.add('active');}
 function stab(name,el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');atab=name;document.getElementById('tabPreview').style.display=name==='preview'?'flex':'none';document.getElementById('tabLog').style.display=name==='log'?'block':'none';document.getElementById('tabJson').style.display=name==='json'?'block':'none';if(name==='json')document.getElementById('jsonOut').value=JSON.stringify(buildPayload(),null,2);}
@@ -471,7 +525,8 @@ function saveWebhook(){const url=document.getElementById('webhookUrl').value.tri
 function renderHooks(){const el=document.getElementById('histList');if(!savedHooks.length){el.innerHTML='<div style="font-size:0.7rem;color:var(--s5);padding:5px 0;font-family:\'Space Mono\',monospace">No saved webhooks yet.</div>';return;}el.innerHTML=savedHooks.map((u,i)=>'<div class="hi-item" onclick="loadHook(\''+u.replace(/'/g,"\\'")+'\')">'+'<span class="hi-url">'+u.replace('https://discord.com/api/webhooks/','.../')+'</span>'+'<button class="btn bdn bsm" onclick="event.stopPropagation();delHook('+i+')" style="padding:2px 7px;font-family:inherit;font-size:0.58rem">&#x2715;</button></div>').join('');}
 function loadHook(url){document.getElementById('webhookUrl').value=url;toast('info','Webhook loaded');addLog('info','Loaded: '+url.slice(0,50)+'...');}
 function delHook(i){savedHooks.splice(i,1);localStorage.setItem('xhub_hooks',JSON.stringify(savedHooks));renderHooks();toast('info','Removed');}
-async function validateWebhook(){const url=document.getElementById('webhookUrl').value.trim();if(!url){toast('error','No URL entered');return;}addLog('info','Validating...');try{const r=await fetch(url);const d=await r.json();if(d.id){setStatus('ok','VALID · '+(d.name||'Webhook'));toast('success','Valid: '+(d.name||d.id));addLog('success','Valid — '+d.name+' ('+d.id+')');}else{setStatus('err','INVALID');toast('error','Invalid webhook');addLog('error','Invalid');}}catch(e){setStatus('err','ERROR');toast('error','Network error');addLog('error','Error: '+e.message);}}
+async function validateWebhook(){const url=document.getElementById('webhookUrl').value.trim();if(!url){toast('error','No URL entered');return;}addLog('info','Validating...');try{const r=await fetch(url);const d=await r.json();if(d.id){setStatus('ok','VALID · '+(d.name||'Webhook'));toast('success','Valid: '+(d.name||d.id));addLog('success','Valid — '+d.name+' ('+d.id+')');// Auto-fill guild ID
+if(d.guild_id){const gf=document.getElementById('guildIdInput');if(gf&&!gf.value){gf.value=d.guild_id;localStorage.setItem('xhub_guildid',d.guild_id);addLog('info','Guild ID captured: '+d.guild_id);toast('info','Guild ID captured — open Server Emojis to load');}}}else{setStatus('err','INVALID');toast('error','Invalid webhook');addLog('error','Invalid');}}catch(e){setStatus('err','ERROR');toast('error','Network error');addLog('error','Error: '+e.message);}}
 function setStatus(s,t){document.getElementById('sDot').className='sdot '+s;document.getElementById('sText').textContent=t;}
 function addField(){fields.push({id:Date.now(),name:'',value:'',inline:false});renderFields();}
 function removeField(id){fields=fields.filter(f=>f.id!==id);renderFields();upv();}
@@ -481,30 +536,187 @@ function fv(id,v){fields.find(f=>f.id===id).value=v;upv();}
 function fi(id,v){fields.find(f=>f.id===id).inline=v;upv();}
 function scol(i){document.getElementById('eColorHex').value=i.value;upv();}
 function scolh(i){const v=i.value.trim();if(/^#[0-9A-Fa-f]{6}$/.test(v)){document.getElementById('eColor').value=v;upv();}}
-function buildPayload(){const content=document.getElementById('msgContent').value;const tts=document.getElementById('ttsTgl').classList.contains('on');const emOn=document.getElementById('embedOn').classList.contains('on');const p={};if(content)p.content=content;p.tts=tts;const uov=document.getElementById('msgUser').value.trim();const avov=document.getElementById('msgAvatar').value.trim();if(uov)p.username=uov;if(avov)p.avatar_url=avov;let flags=0;if(document.getElementById('flagSuppressEmbeds').classList.contains('on'))flags|=4;if(flags)p.flags=flags;const amEveryone=document.getElementById('amEveryone').classList.contains('on');const amRoles=document.getElementById('amRoles').classList.contains('on');const amUsers=document.getElementById('amUsers').classList.contains('on');if(!amEveryone&&!amRoles&&!amUsers){p.allowed_mentions={parse:[]};}else{const am={parse:[]};if(amEveryone)am.parse.push('everyone');if(amRoles)am.parse.push('roles');if(amUsers)am.parse.push('users');p.allowed_mentions=am;}if(emOn){const hex=document.getElementById('eColor').value;const em={color:parseInt(hex.replace('#',''),16)};const an=document.getElementById('eAN').value.trim();if(an){em.author={name:an};const au=document.getElementById('eAU').value.trim();const ai=document.getElementById('eAI').value.trim();if(au)em.author.url=au;if(ai)em.author.icon_url=ai;}const tit=document.getElementById('eTitle').value.trim();const turl=document.getElementById('eTitleUrl').value.trim();const desc=document.getElementById('eDesc').value.trim();if(tit)em.title=tit;if(tit&&turl)em.url=turl;if(desc)em.description=desc;const img=document.getElementById('eImg').value.trim();const thumb=document.getElementById('eThumb').value.trim();if(img)em.image={url:img};if(thumb)em.thumbnail={url:thumb};const af=fields.filter(f=>f.name||f.value);if(af.length)em.fields=af.map(f=>({name:f.name||'\u200b',value:f.value||'\u200b',inline:f.inline}));const ft=document.getElementById('eFooter').value.trim();const fi2=document.getElementById('eFooterIcon').value.trim();if(ft||fi2){em.footer={};if(ft)em.footer.text=ft;if(fi2)em.footer.icon_url=fi2;}if(document.getElementById('eTs').classList.contains('on'))em.timestamp=new Date().toISOString();else{const cts=document.getElementById('eCustomTs').value;if(cts){try{em.timestamp=new Date(cts).toISOString();}catch(e){}}}if(Object.keys(em).length>1)p.embeds=[em];}return p;}
+function buildPayload(){
+  const rawContent=document.getElementById('msgContent').value;
+  const content=resolveEmojis(rawContent);
+  const tts=document.getElementById('ttsTgl').classList.contains('on');
+  const emOn=document.getElementById('embedOn').classList.contains('on');
+  const p={};
+  if(content)p.content=content;
+  p.tts=tts;
+  const uov=document.getElementById('msgUser').value.trim();
+  const avov=document.getElementById('msgAvatar').value.trim();
+  if(uov)p.username=uov;
+  if(avov)p.avatar_url=avov;
+  let flags=0;
+  if(document.getElementById('flagSuppressEmbeds').classList.contains('on'))flags|=4;
+  if(flags)p.flags=flags;
+  const amEveryone=document.getElementById('amEveryone').classList.contains('on');
+  const amRoles=document.getElementById('amRoles').classList.contains('on');
+  const amUsers=document.getElementById('amUsers').classList.contains('on');
+  if(!amEveryone&&!amRoles&&!amUsers){p.allowed_mentions={parse:[]};}
+  else{const am={parse:[]};if(amEveryone)am.parse.push('everyone');if(amRoles)am.parse.push('roles');if(amUsers)am.parse.push('users');p.allowed_mentions=am;}
+  if(emOn){
+    const hex=document.getElementById('eColor').value;
+    const em={color:parseInt(hex.replace('#',''),16)};
+    const an=resolveEmojis(document.getElementById('eAN').value.trim());
+    if(an){
+      em.author={name:an};
+      const au=document.getElementById('eAU').value.trim();
+      const ai=document.getElementById('eAI').value.trim();
+      if(au)em.author.url=au;
+      if(ai)em.author.icon_url=ai;
+    }
+    const tit=resolveEmojis(document.getElementById('eTitle').value.trim());
+    const turl=document.getElementById('eTitleUrl').value.trim();
+    const desc=resolveEmojis(document.getElementById('eDesc').value.trim());
+    if(tit)em.title=tit;
+    if(tit&&turl)em.url=turl;
+    if(desc)em.description=desc;
+    const img=document.getElementById('eImg').value.trim();
+    const thumb=document.getElementById('eThumb').value.trim();
+    if(img)em.image={url:img};
+    if(thumb)em.thumbnail={url:thumb};
+    const af=fields.filter(f=>f.name||f.value);
+    if(af.length)em.fields=af.map(f=>({
+      name:resolveEmojis(f.name)||'\u200b',
+      value:resolveEmojis(f.value)||'\u200b',
+      inline:f.inline
+    }));
+    const ft=resolveEmojis(document.getElementById('eFooter').value.trim());
+    const fi2=document.getElementById('eFooterIcon').value.trim();
+    if(ft||fi2){em.footer={};if(ft)em.footer.text=ft;if(fi2)em.footer.icon_url=fi2;}
+    if(document.getElementById('eTs').classList.contains('on'))em.timestamp=new Date().toISOString();
+    else{const cts=document.getElementById('eCustomTs').value;if(cts){try{em.timestamp=new Date(cts).toISOString();}catch(e){}}}
+    if(Object.keys(em).length>1)p.embeds=[em];
+  }
+  return p;
+}
 function getThreadParams(){const tid=document.getElementById('threadId').value.trim();const tn=document.getElementById('threadName').value.trim();return{tid,tn};}
 function updateCounters(){const mc=document.getElementById('msgContent').value.length;const dc=document.getElementById('eDesc').value.length;const cc=document.getElementById('cntContent');const cd=document.getElementById('cntDesc');if(cc){cc.textContent=mc+'/2000';cc.style.color=mc>1900?'var(--red)':mc>1600?'var(--amb)':'var(--s5)';}if(cd){cd.textContent=dc+'/4096';cd.style.color=dc>3800?'var(--red)':dc>3500?'var(--amb)':'var(--s5)';}}
+
+// ── EMOJI SYSTEM ──────────────────────────────────────────────────────────────
+function saveBotToken(){const v=document.getElementById('botToken').value;localStorage.setItem('xhub_bottoken',v);}
+
+async function fetchGuildEmojis(){
+  const token=document.getElementById('botToken').value.trim();
+  const gid=document.getElementById('guildIdInput').value.trim();
+  if(!token){toast('error','Enter your Bot Token first');return;}
+  if(!gid){toast('error','Enter a Guild/Server ID first');return;}
+  const statusEl=document.getElementById('emoStatus');
+  const gridEl=document.getElementById('emoGrid');
+  const infoEl=document.getElementById('emoInfo');
+  const searchEl=document.getElementById('emoSearch');
+  statusEl.style.display='block';
+  statusEl.textContent='⏳ Fetching emojis...';
+  gridEl.style.display='none';
+  infoEl.style.display='none';
+  searchEl.style.display='none';
+  addLog('info','Fetching emojis for guild '+gid+'...');
+  try{
+    const r=await fetch('https://discord.com/api/v10/guilds/'+gid+'/emojis',{
+      headers:{'Authorization':'Bot '+token}
+    });
+    if(!r.ok){
+      const err=await r.json().catch(()=>({}));
+      const msg=err.message||'HTTP '+r.status;
+      statusEl.textContent='✗ '+msg;
+      toast('error','Failed: '+msg);
+      addLog('error','Emoji fetch failed: '+msg);
+      return;
+    }
+    const emojis=await r.json();
+    if(!Array.isArray(emojis)||emojis.length===0){
+      statusEl.textContent='No custom emojis found in this server.';
+      toast('info','No emojis found');
+      return;
+    }
+    // Build lookup map
+    guildEmojis={};
+    allEmojiList=emojis;
+    emojis.forEach(e=>{guildEmojis[e.name.toLowerCase()]={id:e.id,name:e.name,animated:e.animated||false};});
+    localStorage.setItem('xhub_guildid',gid);
+    statusEl.style.display='none';
+    infoEl.style.display='block';
+    searchEl.style.display='block';
+    renderEmojiGrid(emojis);
+    gridEl.style.display='flex';
+    toast('success','Loaded '+emojis.length+' emojis!');
+    addLog('success','Loaded '+emojis.length+' server emojis');
+    upv();
+  }catch(e){
+    statusEl.textContent='✗ Network error';
+    toast('error','Network error: '+e.message);
+    addLog('error','Emoji fetch error: '+e.message);
+  }
+}
+
+function renderEmojiGrid(emojis){
+  const grid=document.getElementById('emoGrid');
+  grid.innerHTML=emojis.map(e=>{
+    const ext=e.animated?'gif':'webp';
+    const url='https://cdn.discordapp.com/emojis/'+e.id+'.'+ext+'?size=48&quality=lossless';
+    return '<div class="emj" onclick="insertEmoji(\''+e.name+'\',\''+e.id+'\','+e.animated+')" title=":'+e.name+':">'
+      +'<div class="emj-lbl">:'+e.name+':</div>'
+      +'<img src="'+url+'" alt=":'+e.name+':" loading="lazy" onerror="this.style.opacity=0.2">'
+      +'<div class="emj-name">'+e.name+'</div>'
+      +'</div>';
+  }).join('');
+}
+
+function filterEmojis(q){
+  const filtered=q.trim()?allEmojiList.filter(e=>e.name.toLowerCase().includes(q.toLowerCase())):allEmojiList;
+  renderEmojiGrid(filtered);
+  document.getElementById('emoGrid').style.display=filtered.length?'flex':'none';
+}
+
+function insertEmoji(name,id,animated){
+  const tag=(animated?'<a:':'<:')+name+':'+id+'>';
+  const target=lastFocused||document.getElementById('msgContent');
+  if(!target)return;
+  const start=target.selectionStart||0;
+  const end=target.selectionEnd||0;
+  const val=target.value;
+  target.value=val.slice(0,start)+tag+val.slice(end);
+  target.selectionStart=target.selectionEnd=start+tag.length;
+  target.focus();
+  upv();
+  toast('info',':'+name+': inserted');
+}
+
+// Resolves :name: shortcodes → <:name:id> using loaded guildEmojis map
+function resolveEmojis(text){
+  if(!text||Object.keys(guildEmojis).length===0)return text;
+  return text.replace(/:([a-zA-Z0-9_]+):/g,(match,name)=>{
+    // Don't double-convert already-correct <:name:id> (those are handled separately)
+    const e=guildEmojis[name.toLowerCase()];
+    if(!e)return match;
+    return (e.animated?'<a:':'<:')+e.name+':'+e.id+'>';
+  });
+}
 function upv(){const p=buildPayload();const user=p.username||'xHub Bot';const av=p.avatar_url;const avEl=document.getElementById('prevAv');if(av){avEl.innerHTML='<img src="'+esc(av)+'" onerror="this.parentElement.innerHTML=\''+esc(user[0]?.toUpperCase()||'x')+'\'">';}else{avEl.innerHTML=user[0]?.toUpperCase()||'x';}document.getElementById('prevUser').textContent=user;const ce=document.getElementById('prevContent');ce.innerHTML=p.content?rmd(p.content):'<span style="color:var(--s5);font-style:italic">No message content</span>';document.getElementById('prevEmbed').innerHTML=p.embeds&&p.embeds[0]?rendEmbed(p.embeds[0]):'';if(atab==='json')document.getElementById('jsonOut').value=JSON.stringify(p,null,2);updateCounters();}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function rmd(t){
-  // Extract custom Discord emojis BEFORE escaping (they contain < > which esc() would destroy)
+  // Step 1: resolve :name: shortcodes → <:name:id> using loaded server emojis
+  t=resolveEmojis(t);
+  // Step 2: extract custom Discord emojis BEFORE escaping (< > would be destroyed)
   const ep=[];
   t=t.replace(/<(a?):(\w+):(\d+)>/g,(m,anim,name,id)=>{
     const ext=anim?'gif':'webp';
-    const url='https://cdn.discordapp.com/emojis/'+id+'.'+ext+'?size=32&quality=lossless';
-    ep.push('<img src="'+url+'" alt=":'+name+':" title=":'+name+':" style="width:22px;height:22px;vertical-align:middle;display:inline;margin:0 1px;object-fit:contain">');
+    const url='https://cdn.discordapp.com/emojis/'+id+'.'+ext+'?size=48&quality=lossless';
+    ep.push('<img src="'+url+'" alt=":'+name+':" title=":'+name+':" style="width:22px;height:22px;vertical-align:middle;display:inline;margin:0 1px;object-fit:contain" loading="lazy">');
     return '\x02EMOJI'+(ep.length-1)+'\x03';
   });
-  // Standard unicode emoji pass-through (no action needed, browsers render them)
+  // Step 3: standard markdown + escape
   let o=esc(t)
     .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
     .replace(/\*(.+?)\*/g,'<em>$1</em>')
     .replace(/`(.+?)`/g,'<code style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:3px;font-family:Space Mono,monospace;font-size:0.82em">$1</code>')
     .replace(/~~(.+?)~~/g,'<del>$1</del>')
     .replace(/__(.*?)__/g,'<u>$1</u>')
-    .replace(/> (.+)/g,'<div style="border-left:4px solid rgba(212,232,248,0.2);padding-left:8px;margin:3px 0;color:var(--s3)">$1</div>')
+    .replace(/&gt; (.+)/g,'<div style="border-left:4px solid rgba(212,232,248,0.2);padding-left:8px;margin:3px 0;color:var(--s3)">$1</div>')
     .replace(/\n/g,'<br>');
-  // Restore emoji imgs
+  // Step 4: restore emoji <img> tags
   ep.forEach((html,i)=>{o=o.split('\x02EMOJI'+i+'\x03').join(html);});
   return o;
 }
