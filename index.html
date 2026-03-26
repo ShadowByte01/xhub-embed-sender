@@ -193,6 +193,21 @@ input[type=color]{width:42px;height:33px;padding:2px 4px;border:1px solid var(--
 .spinner{width:12px;height:12px;border:2px solid rgba(212,232,248,0.13);border-top-color:var(--s2);border-radius:50%;animation:spin 0.72s linear infinite}
 .flash{animation:fla 0.88s ease}
 @keyframes fla{0%,100%{border-color:var(--bf)}50%{border-color:var(--bb);box-shadow:var(--gls)}}
+/* Color presets */
+.cpresets{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.cpre{width:22px;height:22px;border-radius:5px;cursor:pointer;border:1px solid rgba(255,255,255,0.12);transition:transform 0.12s,box-shadow 0.12s;flex-shrink:0}
+.cpre:hover{transform:scale(1.22);box-shadow:0 0 8px currentColor}
+/* Char counter */
+.cnt-row{display:flex;justify-content:flex-end;margin-top:2px}
+.cnt{font-family:'Space Mono',monospace;font-size:0.58rem;color:var(--s5);transition:color 0.2s}
+/* Emoji helper */
+.emoji-tip{background:rgba(212,232,248,0.04);border:1px solid rgba(212,232,248,0.1);border-radius:6px;padding:8px 10px;margin-bottom:8px;font-family:'Space Mono',monospace;font-size:0.62rem;color:var(--s4);line-height:1.7}
+.emoji-tip code{background:rgba(212,232,248,0.09);padding:1px 5px;border-radius:3px;color:var(--s3);font-size:0.6rem}
+/* AM toggles row */
+.am-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+.am-tag{display:flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid var(--bf);border-radius:6px;background:var(--inp);cursor:pointer;transition:border-color 0.15s;font-size:0.72rem;color:var(--s4)}
+.am-tag:hover{border-color:var(--bm)}
+.am-tag .tsw{width:26px;height:14px}.am-tag .tsw::after{width:9px;height:9px;top:1.5px;left:1.5px}.am-tag .tsw.on::after{left:14px}
 </style>
 </head>
 <body>
@@ -254,11 +269,29 @@ input[type=color]{width:42px;height:33px;padding:2px 4px;border:1px solid var(--
         </div>
         <div class="sec">
           <div class="sl nt">Message Content</div>
-          <div class="fld"><div class="fl">Content <span class="badge">Markdown OK</span></div><textarea id="msgContent" rows="3" placeholder="Type your message... (**bold**, `code`)" oninput="upv()"></textarea></div>
+          <div class="emoji-tip">
+            Custom emoji format: <code>&lt;:name:id&gt;</code> or animated <code>&lt;a:name:id&gt;</code><br>
+            Get ID: right-click emoji → Copy ID (Dev Mode on)
+          </div>
+          <div class="fld"><div class="fl">Content <span class="badge">Markdown OK</span></div><textarea id="msgContent" rows="3" placeholder="Type your message... (**bold**, `code`, &lt;:emoji:id&gt;)" oninput="upv()"></textarea><div class="cnt-row"><span class="cnt" id="cntContent">0/2000</span></div></div>
           <div class="trow" onclick="dtgl('ttsTgl')"><span class="tlbl">TTS (Text-to-Speech)</span><div class="tsw" id="ttsTgl"></div></div>
         </div>
-      </div>
-      <div class="send-bar">
+        <div class="sec">
+          <div class="sl" onclick="ct(this,'advBody')">Advanced / Delivery</div>
+          <div class="cb hi" id="advBody">
+            <div class="fld"><div class="fl">Thread ID <span class="badge">Forum / Thread</span></div><input type="text" id="threadId" placeholder="Channel/thread ID to post into" oninput="upv()"></div>
+            <div class="fld"><div class="fl">New Thread Name <span class="badge">Creates thread</span></div><input type="text" id="threadName" placeholder="My new thread..." oninput="upv()"></div>
+            <div class="fld" style="margin-top:4px"><div class="fl">Allowed Mentions</div>
+              <div class="am-row">
+                <div class="am-tag" onclick="dtgl('amEveryone');upv()"><span>@everyone</span><div class="tsw" id="amEveryone"></div></div>
+                <div class="am-tag" onclick="dtgl('amRoles');upv()"><span>@roles</span><div class="tsw" id="amRoles"></div></div>
+                <div class="am-tag" onclick="dtgl('amUsers');upv()"><span>@users</span><div class="tsw" id="amUsers"></div></div>
+              </div>
+              <div style="font-size:0.65rem;color:var(--s5);margin-top:5px;font-family:'Space Mono',monospace">All off = no pings. Turn on to allow that type.</div>
+            </div>
+            <div class="trow" style="margin-top:6px" onclick="dtgl('flagSuppressEmbeds');upv()"><span class="tlbl">Suppress URL Embeds</span><div class="tsw" id="flagSuppressEmbeds"></div></div>
+          </div>
+        </div>
         <button class="btn bgh bic" title="Reset" onclick="resetAll()"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.6"/></svg></button>
         <button class="send-btn" id="sendBtn" onclick="sendMsg()">&#9889; Send Webhook</button>
       </div>
@@ -302,6 +335,7 @@ input[type=color]{width:42px;height:33px;padding:2px 4px;border:1px solid var(--
         <div class="sec">
           <div class="sl nt">Accent Color</div>
           <div class="cr"><input type="color" id="eColor" value="#98aec0" oninput="scol(this)"><input type="text" id="eColorHex" value="#98aec0" placeholder="#98aec0" oninput="scolh(this)"></div>
+          <div class="cpresets" id="colorPresets"></div>
         </div>
         <div class="sec">
           <div class="sl" onclick="ct(this,'authorBody')">Author</div>
@@ -315,13 +349,14 @@ input[type=color]{width:42px;height:33px;padding:2px 4px;border:1px solid var(--
           <div class="sl nt">Title &amp; Description</div>
           <div class="fld"><div class="fl">Title</div><input type="text" id="eTitle" placeholder="Embed Title" oninput="upv()"></div>
           <div class="fld"><div class="fl">Title URL</div><input type="url" id="eTitleUrl" placeholder="https://..." oninput="upv()"></div>
-          <div class="fld"><div class="fl">Description <span class="badge">Markdown</span></div><textarea id="eDesc" rows="4" placeholder="Embed description..." oninput="upv()"></textarea></div>
+          <div class="fld"><div class="fl">Description <span class="badge">Markdown</span></div><textarea id="eDesc" rows="4" placeholder="Embed description... (**bold**, `code`, <:emoji:id>)" oninput="upv()"></textarea><div class="cnt-row"><span class="cnt" id="cntDesc">0/4096</span></div></div>
         </div>
         <div class="sec">
           <div class="sl" onclick="ct(this,'imgBody')">Images</div>
           <div class="cb" id="imgBody">
-            <div class="fld"><div class="fl">Image URL</div><input type="url" id="eImg" placeholder="https://..." oninput="upv()"></div>
-            <div class="fld"><div class="fl">Thumbnail URL</div><input type="url" id="eThumb" placeholder="https://..." oninput="upv()"></div>
+            <div class="fld"><div class="fl">Image URL <span class="badge">Large</span></div><input type="url" id="eImg" placeholder="https://..." oninput="upv()"></div>
+            <div class="fld"><div class="fl">Thumbnail URL <span class="badge">Small / Top-right</span></div><input type="url" id="eThumb" placeholder="https://..." oninput="upv()"></div>
+            <div class="fld"><div class="fl">Video URL <span class="badge">Proxy only</span></div><input type="url" id="eVideo" placeholder="https://..." oninput="upv()"></div>
           </div>
         </div>
         <div class="sec">
@@ -333,7 +368,8 @@ input[type=color]{width:42px;height:33px;padding:2px 4px;border:1px solid var(--
           <div class="cb" id="footerBody">
             <div class="fld"><div class="fl">Footer Text</div><input type="text" id="eFooter" placeholder="Footer text" oninput="upv()"></div>
             <div class="fld"><div class="fl">Footer Icon URL</div><input type="url" id="eFooterIcon" placeholder="https://..." oninput="upv()"></div>
-            <div class="trow" onclick="dtgl('eTs');upv()"><span class="tlbl">Include Timestamp</span><div class="tsw" id="eTs"></div></div>
+            <div class="trow" onclick="dtgl('eTs');upv()"><span class="tlbl">Auto Timestamp (Now)</span><div class="tsw" id="eTs"></div></div>
+          <div class="fld" style="margin-top:6px"><div class="fl">Custom Timestamp <span class="badge">Overrides auto</span></div><input type="datetime-local" id="eCustomTs" oninput="upv()"></div>
           </div>
         </div>
         <div class="sec">
@@ -416,7 +452,16 @@ input[type=color]{width:42px;height:33px;padding:2px 4px;border:1px solid var(--
 <script>
 let savedHooks=JSON.parse(localStorage.getItem('xhub_hooks')||'[]');
 let fields=[];let atab='preview';
-window.addEventListener('DOMContentLoaded',()=>{renderHooks();upv();tick();setInterval(tick,10000);addLog('info','xHub initialized. Paste your Discord webhook URL to begin.');});
+const COLOR_PRESETS=[
+  {c:'#5865F2',n:'Blurple'},{c:'#57F287',n:'Green'},{c:'#FEE75C',n:'Yellow'},
+  {c:'#EB459E',n:'Fuchsia'},{c:'#ED4245',n:'Red'},{c:'#3498DB',n:'Blue'},
+  {c:'#1ABC9C',n:'Teal'},{c:'#E67E22',n:'Orange'},{c:'#9B59B6',n:'Purple'},
+  {c:'#2ECC71',n:'Emerald'},{c:'#E74C3C',n:'Alizarin'},{c:'#34495E',n:'Wet Asphalt'},
+  {c:'#F1C40F',n:'Sunflower'},{c:'#ECF0F1',n:'Clouds'},{c:'#1F1F1F',n:'Black'},
+];
+function initColorPresets(){const el=document.getElementById('colorPresets');if(!el)return;el.innerHTML=COLOR_PRESETS.map(p=>'<div class="cpre" style="background:'+p.c+'" title="'+p.n+'" onclick="applyPreset(\''+p.c+'\')"></div>').join('');}
+function applyPreset(hex){document.getElementById('eColor').value=hex;document.getElementById('eColorHex').value=hex;upv();}
+window.addEventListener('DOMContentLoaded',()=>{renderHooks();initColorPresets();upv();tick();setInterval(tick,10000);addLog('info','xHub initialized. Paste your Discord webhook URL to begin.');});
 function tick(){const d=new Date();const t=[d.getHours(),d.getMinutes()].map(x=>x.toString().padStart(2,'0')).join(':');const el=document.getElementById('prevTime');if(el)el.textContent='Today at '+t;}
 function showPage(name,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));document.getElementById('page-'+name).classList.add('active');btn.classList.add('active');}
 function stab(name,el){document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');atab=name;document.getElementById('tabPreview').style.display=name==='preview'?'flex':'none';document.getElementById('tabLog').style.display=name==='log'?'block':'none';document.getElementById('tabJson').style.display=name==='json'?'block':'none';if(name==='json')document.getElementById('jsonOut').value=JSON.stringify(buildPayload(),null,2);}
@@ -436,17 +481,40 @@ function fv(id,v){fields.find(f=>f.id===id).value=v;upv();}
 function fi(id,v){fields.find(f=>f.id===id).inline=v;upv();}
 function scol(i){document.getElementById('eColorHex').value=i.value;upv();}
 function scolh(i){const v=i.value.trim();if(/^#[0-9A-Fa-f]{6}$/.test(v)){document.getElementById('eColor').value=v;upv();}}
-function buildPayload(){const user=document.getElementById('msgUser').value.trim();const av=document.getElementById('msgAvatar').value.trim();const content=document.getElementById('msgContent').value;const tts=document.getElementById('ttsTgl').classList.contains('on');const emOn=document.getElementById('embedOn').classList.contains('on');const p={};if(content)p.content=content;p.tts=tts;if(user)p.username=user;if(av)p.avatar_url=av;if(emOn){const hex=document.getElementById('eColor').value;const em={color:parseInt(hex.replace('#',''),16)};const an=document.getElementById('eAN').value.trim();if(an){em.author={name:an};const au=document.getElementById('eAU').value.trim();const ai=document.getElementById('eAI').value.trim();if(au)em.author.url=au;if(ai)em.author.icon_url=ai;}const tit=document.getElementById('eTitle').value.trim();const turl=document.getElementById('eTitleUrl').value.trim();const desc=document.getElementById('eDesc').value.trim();if(tit)em.title=tit;if(tit&&turl)em.url=turl;if(desc)em.description=desc;const img=document.getElementById('eImg').value.trim();const thumb=document.getElementById('eThumb').value.trim();if(img)em.image={url:img};if(thumb)em.thumbnail={url:thumb};const af=fields.filter(f=>f.name||f.value);if(af.length)em.fields=af.map(f=>({name:f.name||'\u200b',value:f.value||'\u200b',inline:f.inline}));const ft=document.getElementById('eFooter').value.trim();const fi2=document.getElementById('eFooterIcon').value.trim();if(ft||fi2){em.footer={};if(ft)em.footer.text=ft;if(fi2)em.footer.icon_url=fi2;}if(document.getElementById('eTs').classList.contains('on'))em.timestamp=new Date().toISOString();if(Object.keys(em).length>1)p.embeds=[em];}return p;}
-function upv(){const p=buildPayload();const user=p.username||'xHub Bot';const av=p.avatar_url;const avEl=document.getElementById('prevAv');if(av){avEl.innerHTML='<img src="'+esc(av)+'" onerror="this.parentElement.innerHTML=\''+esc(user[0]?.toUpperCase()||'x')+'\'">';}else{avEl.innerHTML=user[0]?.toUpperCase()||'x';}document.getElementById('prevUser').textContent=user;const ce=document.getElementById('prevContent');ce.innerHTML=p.content?rmd(p.content):'<span style="color:var(--s5);font-style:italic">No message content</span>';document.getElementById('prevEmbed').innerHTML=p.embeds&&p.embeds[0]?rendEmbed(p.embeds[0]):'';if(atab==='json')document.getElementById('jsonOut').value=JSON.stringify(p,null,2);}
+function buildPayload(){const content=document.getElementById('msgContent').value;const tts=document.getElementById('ttsTgl').classList.contains('on');const emOn=document.getElementById('embedOn').classList.contains('on');const p={};if(content)p.content=content;p.tts=tts;const uov=document.getElementById('msgUser').value.trim();const avov=document.getElementById('msgAvatar').value.trim();if(uov)p.username=uov;if(avov)p.avatar_url=avov;let flags=0;if(document.getElementById('flagSuppressEmbeds').classList.contains('on'))flags|=4;if(flags)p.flags=flags;const amEveryone=document.getElementById('amEveryone').classList.contains('on');const amRoles=document.getElementById('amRoles').classList.contains('on');const amUsers=document.getElementById('amUsers').classList.contains('on');if(!amEveryone&&!amRoles&&!amUsers){p.allowed_mentions={parse:[]};}else{const am={parse:[]};if(amEveryone)am.parse.push('everyone');if(amRoles)am.parse.push('roles');if(amUsers)am.parse.push('users');p.allowed_mentions=am;}if(emOn){const hex=document.getElementById('eColor').value;const em={color:parseInt(hex.replace('#',''),16)};const an=document.getElementById('eAN').value.trim();if(an){em.author={name:an};const au=document.getElementById('eAU').value.trim();const ai=document.getElementById('eAI').value.trim();if(au)em.author.url=au;if(ai)em.author.icon_url=ai;}const tit=document.getElementById('eTitle').value.trim();const turl=document.getElementById('eTitleUrl').value.trim();const desc=document.getElementById('eDesc').value.trim();if(tit)em.title=tit;if(tit&&turl)em.url=turl;if(desc)em.description=desc;const img=document.getElementById('eImg').value.trim();const thumb=document.getElementById('eThumb').value.trim();if(img)em.image={url:img};if(thumb)em.thumbnail={url:thumb};const af=fields.filter(f=>f.name||f.value);if(af.length)em.fields=af.map(f=>({name:f.name||'\u200b',value:f.value||'\u200b',inline:f.inline}));const ft=document.getElementById('eFooter').value.trim();const fi2=document.getElementById('eFooterIcon').value.trim();if(ft||fi2){em.footer={};if(ft)em.footer.text=ft;if(fi2)em.footer.icon_url=fi2;}if(document.getElementById('eTs').classList.contains('on'))em.timestamp=new Date().toISOString();else{const cts=document.getElementById('eCustomTs').value;if(cts){try{em.timestamp=new Date(cts).toISOString();}catch(e){}}}if(Object.keys(em).length>1)p.embeds=[em];}return p;}
+function getThreadParams(){const tid=document.getElementById('threadId').value.trim();const tn=document.getElementById('threadName').value.trim();return{tid,tn};}
+function updateCounters(){const mc=document.getElementById('msgContent').value.length;const dc=document.getElementById('eDesc').value.length;const cc=document.getElementById('cntContent');const cd=document.getElementById('cntDesc');if(cc){cc.textContent=mc+'/2000';cc.style.color=mc>1900?'var(--red)':mc>1600?'var(--amb)':'var(--s5)';}if(cd){cd.textContent=dc+'/4096';cd.style.color=dc>3800?'var(--red)':dc>3500?'var(--amb)':'var(--s5)';}}
+function upv(){const p=buildPayload();const user=p.username||'xHub Bot';const av=p.avatar_url;const avEl=document.getElementById('prevAv');if(av){avEl.innerHTML='<img src="'+esc(av)+'" onerror="this.parentElement.innerHTML=\''+esc(user[0]?.toUpperCase()||'x')+'\'">';}else{avEl.innerHTML=user[0]?.toUpperCase()||'x';}document.getElementById('prevUser').textContent=user;const ce=document.getElementById('prevContent');ce.innerHTML=p.content?rmd(p.content):'<span style="color:var(--s5);font-style:italic">No message content</span>';document.getElementById('prevEmbed').innerHTML=p.embeds&&p.embeds[0]?rendEmbed(p.embeds[0]):'';if(atab==='json')document.getElementById('jsonOut').value=JSON.stringify(p,null,2);updateCounters();}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-function rmd(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>').replace(/`(.+?)`/g,'<code style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:3px;font-family:Space Mono,monospace;font-size:0.82em">$1</code>').replace(/~~(.+?)~~/g,'<del>$1</del>').replace(/\n/g,'<br>');}
+function rmd(t){
+  // Extract custom Discord emojis BEFORE escaping (they contain < > which esc() would destroy)
+  const ep=[];
+  t=t.replace(/<(a?):(\w+):(\d+)>/g,(m,anim,name,id)=>{
+    const ext=anim?'gif':'webp';
+    const url='https://cdn.discordapp.com/emojis/'+id+'.'+ext+'?size=32&quality=lossless';
+    ep.push('<img src="'+url+'" alt=":'+name+':" title=":'+name+':" style="width:22px;height:22px;vertical-align:middle;display:inline;margin:0 1px;object-fit:contain">');
+    return '\x02EMOJI'+(ep.length-1)+'\x03';
+  });
+  // Standard unicode emoji pass-through (no action needed, browsers render them)
+  let o=esc(t)
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g,'<em>$1</em>')
+    .replace(/`(.+?)`/g,'<code style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:3px;font-family:Space Mono,monospace;font-size:0.82em">$1</code>')
+    .replace(/~~(.+?)~~/g,'<del>$1</del>')
+    .replace(/__(.*?)__/g,'<u>$1</u>')
+    .replace(/> (.+)/g,'<div style="border-left:4px solid rgba(212,232,248,0.2);padding-left:8px;margin:3px 0;color:var(--s3)">$1</div>')
+    .replace(/\n/g,'<br>');
+  // Restore emoji imgs
+  ep.forEach((html,i)=>{o=o.split('\x02EMOJI'+i+'\x03').join(html);});
+  return o;
+}
 function rendEmbed(e){const hex='#'+(e.color||0x98aec0).toString(16).padStart(6,'0');let h='<div class="ecard"><div class="ebar" style="background:'+hex+'"></div><div class="econt">';const ht=e.thumbnail&&e.thumbnail.url;if(ht)h+='<div class="etop">';let m='';if(e.author){m+='<div class="eau-row">';if(e.author.icon_url)m+='<div class="eau-ico"><img src="'+esc(e.author.icon_url)+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div>';const an=e.author.url?'<a href="'+esc(e.author.url)+'" target="_blank" style="color:inherit;text-decoration:none">'+esc(e.author.name||'')+'</a>':esc(e.author.name||'');m+='<span class="eau-nm">'+an+'</span></div>';}if(e.title){const t=e.url?'<a href="'+esc(e.url)+'" target="_blank">'+rmd(e.title)+'</a>':rmd(e.title);m+='<div class="ettl">'+t+'</div>';}if(e.description)m+='<div class="edesc">'+rmd(e.description)+'</div>';if(e.fields&&e.fields.length){m+='<div class="efgrid">';e.fields.forEach(f=>{m+='<div class="ef'+(f.inline?' inl':'')+'"><div class="ef-n">'+rmd(f.name)+'</div><div class="ef-v">'+rmd(f.value)+'</div></div>';});m+='</div>';}h+='<div class="emain">'+m+'</div>';if(ht)h+='<div class="ethumb"><img src="'+esc(e.thumbnail.url)+'" onerror="this.style.display=\'none\'"></div></div>';if(e.image&&e.image.url)h+='<div class="eimg"><img src="'+esc(e.image.url)+'" onerror="this.style.display=\'none\'"></div>';if(e.footer||e.timestamp){h+='<div class="efoot">';if(e.footer&&e.footer.icon_url)h+='<div class="efoot-ico"><img src="'+esc(e.footer.icon_url)+'" style="width:100%;height:100%;object-fit:cover;border-radius:50%"></div>';const pts=[];if(e.footer&&e.footer.text)pts.push(esc(e.footer.text));if(e.timestamp)pts.push(new Date(e.timestamp).toLocaleString());h+='<span class="efoot-txt">'+pts.join(' &middot; ')+'</span></div>';}h+='</div></div>';return h;}
-async function sendMsg(){const url=document.getElementById('webhookUrl').value.trim();if(!url){toast('error','No webhook URL entered');const el=document.getElementById('webhookUrl');el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),900);return;}if(!url.includes('discord.com/api/webhooks')){toast('error','Invalid Discord webhook URL');return;}const p=buildPayload();if(!p.content&&!p.embeds){toast('error','Nothing to send');return;}const btn=document.getElementById('sendBtn');btn.classList.add('busy');btn.innerHTML='<div class="spinner" style="margin:0 auto"></div>';addLog('info','Sending to Discord...');setStatus('','SENDING...');try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});if(r.ok||r.status===204){toast('success','Message delivered!');addLog('success','HTTP '+r.status);setStatus('ok','SENT \u2713');flashSent();setTimeout(()=>setStatus('ok','CONNECTED'),3000);}else{const err=await r.json().catch(()=>({}));const msg=err.message||'HTTP '+r.status;toast('error','Discord: '+msg);addLog('error','Failed: '+msg);setStatus('err','ERROR '+r.status);}}catch(e){toast('error','Network error');addLog('error','Network: '+e.message);setStatus('err','NET ERROR');}finally{btn.classList.remove('busy');btn.innerHTML='&#9889; Send Webhook';}}
+async function sendMsg(){let url=document.getElementById('webhookUrl').value.trim();if(!url){toast('error','No webhook URL entered');const el=document.getElementById('webhookUrl');el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),900);return;}if(!url.includes('discord.com/api/webhooks')){toast('error','Invalid Discord webhook URL');return;}const p=buildPayload();if(!p.content&&!p.embeds){toast('error','Nothing to send');return;}const {tid,tn}=getThreadParams();const qs=new URLSearchParams({wait:'true'});if(tid)qs.set('thread_id',tid);if(tn)qs.set('thread_name',tn);const finalUrl=url+'?'+qs.toString();const btn=document.getElementById('sendBtn');btn.classList.add('busy');btn.innerHTML='<div class="spinner" style="margin:0 auto"></div>';addLog('info','Sending to Discord...'+(tid?' → thread '+tid:'')+(tn?' → new thread: '+tn:''));setStatus('','SENDING...');try{const r=await fetch(finalUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});if(r.ok||r.status===204){const rd=await r.json().catch(()=>({}));toast('success','Message delivered!'+(rd.id?' (ID: '+rd.id+')':''));addLog('success','HTTP '+r.status+(rd.id?' · ID: '+rd.id:''));setStatus('ok','SENT \u2713');flashSent();setTimeout(()=>setStatus('ok','CONNECTED'),3000);}else{const err=await r.json().catch(()=>({}));const msg=err.message||'HTTP '+r.status;toast('error','Discord: '+msg);addLog('error','Failed: '+msg+(err.code?' (code '+err.code+')':''));setStatus('err','ERROR '+r.status);}}catch(e){toast('error','Network error');addLog('error','Network: '+e.message);setStatus('err','NET ERROR');}finally{btn.classList.remove('busy');btn.innerHTML='&#9889; Send Webhook';}}
 function flashSent(){const w=document.getElementById('dcWrap');w.style.background='rgba(68,238,136,0.04)';w.style.outline='1px solid rgba(68,238,136,0.18)';w.style.borderRadius='5px';setTimeout(()=>{w.style.background='';w.style.outline='';},2200);}
 function addLog(type,msg){const c=document.getElementById('logList');const d=new Date();const t=[d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>x.toString().padStart(2,'0')).join(':');const r=document.createElement('div');r.className='lr';r.innerHTML='<span class="lt">'+t+'</span><span class="lk '+type+'">'+type.toUpperCase()+'</span><span class="lm">'+msg+'</span>';c.appendChild(r);c.scrollTop=c.scrollHeight;}
 function clearArea(){document.getElementById('logList').innerHTML='';document.getElementById('jsonOut').value='';}
 function toast(type,msg){const c=document.getElementById('toastWrap');const el=document.createElement('div');const icons={success:'\u2713',error:'\u2717',info:'\u25c8'};el.className='toast '+type;el.innerHTML='<span>'+(icons[type]||'\u00b7')+'</span><span>'+msg+'</span>';c.appendChild(el);setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity 0.24s';setTimeout(()=>el.remove(),250);},3000);}
-function resetAll(){if(!confirm('Reset all fields?'))return;document.querySelectorAll('#page-sender input[type=text],#page-sender input[type=url],#page-sender textarea').forEach(el=>{if(el.id!=='webhookUrl')el.value='';});document.getElementById('eColor').value='#98aec0';document.getElementById('eColorHex').value='#98aec0';fields=[];renderFields();document.querySelectorAll('.tsw').forEach(t=>{if(t.id==='embedOn')t.classList.add('on');else t.classList.remove('on');});upv();toast('info','Reset');addLog('warn','Reset');}
+function resetAll(){if(!confirm('Reset all fields?'))return;document.querySelectorAll('#page-sender input[type=text],#page-sender input[type=url],#page-sender input[type=datetime-local],#page-sender textarea').forEach(el=>{if(el.id!=='webhookUrl')el.value='';});document.getElementById('eColor').value='#98aec0';document.getElementById('eColorHex').value='#98aec0';fields=[];renderFields();document.querySelectorAll('.tsw').forEach(t=>{if(t.id==='embedOn')t.classList.add('on');else t.classList.remove('on');});upv();toast('info','Reset');addLog('warn','Reset');}
 function exportJSON(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(buildPayload(),null,2)],{type:'application/json'}));a.download='xhub-embed-'+Date.now()+'.json';a.click();toast('success','Exported');addLog('info','Exported JSON');}
 function importJSON(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(d.content)document.getElementById('msgContent').value=d.content;if(d.username)document.getElementById('msgUser').value=d.username;if(d.avatar_url)document.getElementById('msgAvatar').value=d.avatar_url;if(d.embeds&&d.embeds[0]){const em=d.embeds[0];if(em.color){const hx='#'+em.color.toString(16).padStart(6,'0');document.getElementById('eColor').value=hx;document.getElementById('eColorHex').value=hx;}if(em.title)document.getElementById('eTitle').value=em.title;if(em.url)document.getElementById('eTitleUrl').value=em.url;if(em.description)document.getElementById('eDesc').value=em.description;if(em.author){document.getElementById('eAN').value=em.author.name||'';document.getElementById('eAU').value=em.author.url||'';document.getElementById('eAI').value=em.author.icon_url||'';}if(em.image)document.getElementById('eImg').value=em.image.url||'';if(em.thumbnail)document.getElementById('eThumb').value=em.thumbnail.url||'';if(em.footer){document.getElementById('eFooter').value=em.footer.text||'';document.getElementById('eFooterIcon').value=em.footer.icon_url||'';}if(em.fields){fields=em.fields.map((f2,idx)=>({id:Date.now()+idx,name:f2.name||'',value:f2.value||'',inline:f2.inline||false}));renderFields();}document.getElementById('embedOn').classList.add('on');}upv();toast('success','Imported: '+f.name);addLog('success','Imported: '+f.name);}catch(err){toast('error','Invalid JSON');addLog('error','Import failed: '+err.message);}};r.readAsText(f);};i.click();}
 </script>
